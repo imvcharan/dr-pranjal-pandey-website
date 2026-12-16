@@ -17,7 +17,7 @@ export default async function AdminLoginPage({
   const configured = Boolean(
     process.env.SUPERADMIN_EMAIL &&
     adminPassword &&
-    adminPassword.length >= 12 &&
+    adminPassword.length >= 8 &&
     sessionSecret &&
     sessionSecret.length >= 32 &&
     hasDatabaseConfiguration(),

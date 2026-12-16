@@ -72,8 +72,8 @@ export async function signInSuperadmin(
   const expectedEmail = requiredEnv("SUPERADMIN_EMAIL");
   const expectedPassword = requiredEnv("SUPERADMIN_PASSWORD");
   const secret = requiredEnv("ADMIN_SESSION_SECRET");
-  if (expectedPassword.length < 12) {
-    throw new Error("SUPERADMIN_PASSWORD must contain at least 12 characters.");
+  if (expectedPassword.length < 8) {
+    throw new Error("SUPERADMIN_PASSWORD must contain at least 8 characters.");
   }
   if (secret.length < 32) {
     throw new Error("ADMIN_SESSION_SECRET must contain at least 32 characters.");
