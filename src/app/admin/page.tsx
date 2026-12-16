@@ -75,50 +75,125 @@ export default async function AdminDashboardPage({
     search.set("page", String(nextPage));
     return `/admin?${search.toString()}#entry-list-heading`;
   };
+  const publishingRate = results.totalEntries
+    ? Math.round((results.totalPublished / results.totalEntries) * 100)
+    : 0;
+  const hasActiveFilters = Boolean(query || type || status);
 
   return (
     <main className={styles.content}>
       <header className={styles.pageHeading}>
         <div>
-          <p className={styles.eyebrow}>Editorial workspace</p>
-          <h1>Content overview</h1>
-          <p className={styles.subheading}>Manage the public articles and treatment guides.</p>
+          <div className={styles.headingEyebrow}>
+            <span className={styles.liveIndicator} />
+            Editorial workspace
+          </div>
+          <h1>Your content, in control.</h1>
+          <p className={styles.subheading}>
+            A clear view of your articles, treatment guides, and publishing pipeline.
+          </p>
         </div>
-        <Link className={styles.primaryButton} href="/admin/content/new">+ New content</Link>
+        <Link className={styles.primaryButton} href="/admin/content/new">
+          <span aria-hidden="true">+</span> Create content
+        </Link>
       </header>
 
       {notice && notices[notice] ? <p className={styles.notice}>{notices[notice]}</p> : null}
 
       <section className={styles.stats} aria-label="Editorial content totals">
-        <article className={styles.statCard}>
-          <span className={styles.statLabel}>Total entries</span>
+        <article className={`${styles.statCard} ${styles.statCardIndigo}`}>
+          <span className={styles.statIcon} aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M5 4.75h9l5 5v9.5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1Z" /><path d="M14 4.75v5h5M8 14h8M8 17h5" /></svg>
+          </span>
+          <span className={styles.statLabel}>Total content</span>
           <strong className={styles.statValue}>{results.totalEntries}</strong>
+          <span className={styles.statFootnote}>Across your entire library</span>
         </article>
-        <article className={styles.statCard}>
+        <article className={`${styles.statCard} ${styles.statCardBlue}`}>
+          <span className={styles.statIcon} aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M5 4.75h9l5 5v9.5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1Z" /><path d="M14 4.75v5h5M8 14h8M8 17h5" /></svg>
+          </span>
           <span className={styles.statLabel}>Articles</span>
           <strong className={styles.statValue}>{results.totalPosts}</strong>
+          <span className={styles.statFootnote}>Insights and education</span>
         </article>
-        <article className={styles.statCard}>
+        <article className={`${styles.statCard} ${styles.statCardTeal}`}>
+          <span className={styles.statIcon} aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 3.5v17M3.5 12h17M6 6l12 12M18 6 6 18" /></svg>
+          </span>
           <span className={styles.statLabel}>Treatment guides</span>
           <strong className={styles.statValue}>{results.totalTreatments}</strong>
+          <span className={styles.statFootnote}>Care and treatment pages</span>
         </article>
+        <article className={`${styles.statCard} ${styles.statCardAmber}`}>
+          <span className={styles.statIcon} aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9" /><path d="M4.5 4.5V9H9M12 8v4l2.5 1.5" /></svg>
+          </span>
+          <span className={styles.statLabel}>Publishing queue</span>
+          <strong className={styles.statValue}>{results.totalDrafts + results.totalScheduled}</strong>
+          <span className={styles.statFootnote}>
+            {results.totalDrafts} drafts <span aria-hidden="true">·</span> {results.totalScheduled} scheduled
+          </span>
+        </article>
+      </section>
+
+      <section className={styles.publishingPanel} aria-label="Publishing status">
+        <div className={styles.publishingCopy}>
+          <span className={styles.publishingIcon} aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="m5 12.5 4.3 4.3L19 7" /></svg>
+          </span>
+          <div>
+            <h2>Publishing health</h2>
+            <p>
+              {results.totalEntries
+                ? `${results.totalPublished} of ${results.totalEntries} items are live on your site.`
+                : "Your publishing overview will appear here as you add content."}
+            </p>
+          </div>
+        </div>
+        <div className={styles.publishingProgress} aria-label={`${publishingRate}% of content published`}>
+          <div className={styles.progressTrack}>
+            <span style={{ width: `${publishingRate}%` }} />
+          </div>
+          <strong>{publishingRate}%</strong>
+          <span>published</span>
+        </div>
+        <div className={styles.publishingBreakdown}>
+          <Link href="/admin?status=published#entry-list-heading">
+            <span className={`${styles.statusDot} ${styles.statusPublished}`} />
+            Live <strong>{results.totalPublished}</strong>
+          </Link>
+          <Link href="/admin?status=draft#entry-list-heading">
+            <span className={`${styles.statusDot} ${styles.statusDraft}`} />
+            Drafts <strong>{results.totalDrafts}</strong>
+          </Link>
+          <Link href="/admin?status=scheduled#entry-list-heading">
+            <span className={`${styles.statusDot} ${styles.statusScheduled}`} />
+            Scheduled <strong>{results.totalScheduled}</strong>
+          </Link>
+        </div>
       </section>
 
       <section className={styles.panel} aria-labelledby="entry-list-heading">
         <div className={styles.panelHeading}>
-          <h2 id="entry-list-heading">All editorial content</h2>
-          <span>
-            {results.totalPublished} published · {results.totalScheduled} scheduled ·{" "}
-            {results.totalDrafts} drafts
+          <div>
+            <p className={styles.panelEyebrow}>Library</p>
+            <h2 id="entry-list-heading">All content</h2>
+          </div>
+          <span className={styles.resultCount}>
+            {results.totalFiltered} {results.totalFiltered === 1 ? "item" : "items"}
           </span>
         </div>
         <form className={styles.filters} method="get" action="/admin">
           <label className={styles.filterSearch}>
-            Search articles and guides
-            <input name="q" type="search" defaultValue={query} placeholder="Search title or slug" />
+            <span className={styles.filterLabel}>Search library</span>
+            <span className={styles.searchInputWrap}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" /><path d="m15.5 15.5 4 4" /></svg>
+              <input name="q" type="search" defaultValue={query} placeholder="Search by title or slug..." />
+            </span>
           </label>
           <label className={styles.filterSelect}>
-            Type
+            <span className={styles.filterLabel}>Content type</span>
             <select name="type" defaultValue={type ?? ""}>
               <option value="">All types</option>
               <option value="post">Articles</option>
@@ -126,7 +201,7 @@ export default async function AdminDashboardPage({
             </select>
           </label>
           <label className={styles.filterSelect}>
-            Status
+            <span className={styles.filterLabel}>Publishing status</span>
             <select name="status" defaultValue={status ?? ""}>
               <option value="">All statuses</option>
               <option value="published">Published</option>
@@ -134,59 +209,113 @@ export default async function AdminDashboardPage({
               <option value="draft">Drafts</option>
             </select>
           </label>
-          <button className={styles.secondaryButton} type="submit">Apply filters</button>
-          <Link className={styles.clearFilters} href="/admin#entry-list-heading">Clear</Link>
-        </form>
-        <div className={styles.entryList}>
-          {entries.map((entry) => (
-            <article className={styles.entryRow} key={entry.id ?? entry.slug}>
-              <div>
-                <span className={styles.entryTitle}>{entry.title}</span>
-                <span className={styles.entrySlug}>/{entry.slug}/ · {formatDate(entry.date)}</span>
-              </div>
-              <span className={styles.entryType}>
-                {entry.type === "post" ? "Article" : "Treatment"}
-              </span>
-              <span className={`${styles.badge} ${
-                entry.published === false || entry.isScheduled
-                  ? styles.badgeDraft
-                  : ""
-              }`}>
-                {entry.published === false
-                  ? "Draft"
-                  : entry.isScheduled
-                    ? "Scheduled"
-                    : "Published"}
-              </span>
-              {entry.id ? (
-                <div className={styles.rowActions}>
-                  <Link href={`/admin/content/${entry.id}/edit`}>Edit</Link>
-                  <form action={toggleEditorialEntryAction}>
-                    <input type="hidden" name="id" value={entry.id} />
-                    <input
-                      type="hidden"
-                      name="published"
-                      value={entry.published === false ? "true" : "false"}
-                    />
-                    <button type="submit">
-                      {entry.published === false ? "Publish" : "Unpublish"}
-                    </button>
-                  </form>
-                  <DeleteEntryForm id={entry.id} title={entry.title} />
-                </div>
-              ) : (
-                <div className={styles.rowActions}>
-                  <span className={styles.helpText}>Seed database to edit</span>
-                </div>
-              )}
-            </article>
-          ))}
-          {entries.length === 0 ? (
-            <p className={styles.subheading} style={{ padding: "18px 20px" }}>
-              No matching content. Change or clear your filters.
-            </p>
+          <button className={styles.secondaryButton} type="submit">Filter</button>
+          {hasActiveFilters ? (
+            <Link className={styles.clearFilters} href="/admin#entry-list-heading">Clear filters</Link>
           ) : null}
-        </div>
+        </form>
+        {entries.length ? (
+          <div className={styles.tableScroll}>
+            <table className={styles.entryTable}>
+              <thead>
+                <tr>
+                  <th scope="col">Content</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Last updated</th>
+                  <th scope="col"><span className={styles.srOnly}>Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+          {entries.map((entry) => (
+            <tr key={entry.id ?? entry.slug}>
+              <td>
+                <div className={styles.entryTitle}>{entry.title}</div>
+                <div className={styles.entrySlug}>/{entry.slug}/</div>
+              </td>
+              <td>
+                <span className={styles.entryType}>
+                  <span className={styles.typeIcon} aria-hidden="true">
+                    {entry.type === "post" ? "A" : "+"}
+                  </span>
+                  {entry.type === "post" ? "Article" : "Treatment guide"}
+                </span>
+              </td>
+              <td>
+                <span className={`${styles.badge} ${
+                  entry.published === false
+                    ? styles.badgeDraft
+                    : entry.isScheduled
+                      ? styles.badgeScheduled
+                      : styles.badgePublished
+                }`}>
+                  <span className={styles.badgeDot} />
+                  {entry.published === false
+                    ? "Draft"
+                    : entry.isScheduled
+                      ? "Scheduled"
+                      : "Published"}
+                </span>
+              </td>
+              <td className={styles.updatedDate}>
+                {formatDate(entry.updatedAt?.slice(0, 10) ?? entry.date)}
+              </td>
+              <td>
+                {entry.id ? (
+                  <div className={styles.rowActions}>
+                    <Link href={`/admin/content/${entry.id}/edit`}>Edit</Link>
+                    <details className={styles.moreActions}>
+                      <summary aria-label={`More actions for ${entry.title}`}>···</summary>
+                      <div className={styles.actionMenu}>
+                        <form action={toggleEditorialEntryAction}>
+                          <input type="hidden" name="id" value={entry.id} />
+                          <input
+                            type="hidden"
+                            name="published"
+                            value={entry.published === false ? "true" : "false"}
+                          />
+                          <button type="submit">
+                            {entry.published === false ? "Publish" : "Unpublish"}
+                          </button>
+                        </form>
+                        <DeleteEntryForm id={entry.id} title={entry.title} />
+                      </div>
+                    </details>
+                  </div>
+                ) : (
+                  <span className={styles.helpText}>Read-only</span>
+                )}
+              </td>
+            </tr>
+          ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className={styles.emptyState}>
+            <span className={styles.emptyIcon} aria-hidden="true">
+              <svg viewBox="0 0 48 48"><path d="M13 8h15l8 8v21H13a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2Z" /><path d="M28 8v9h8M18 25h13M18 30h9" /></svg>
+            </span>
+            <h3>{hasActiveFilters ? "No matching content" : "Your library is ready"}</h3>
+            <p>
+              {hasActiveFilters
+                ? "Try a different search or clear the filters to see all your content."
+                : results.totalEntries === 0
+                  ? "Create your first article or treatment guide, or restore your existing library with the one-time seed in your app environment."
+                  : "There are no items in this view yet. Create a new item to get started."}
+            </p>
+            <div className={styles.emptyActions}>
+              {hasActiveFilters ? (
+                <Link className={styles.secondaryButton} href="/admin#entry-list-heading">
+                  Clear filters
+                </Link>
+              ) : null}
+              <Link className={styles.primaryButton} href="/admin/content/new">
+                <span aria-hidden="true">+</span> Create your first item
+              </Link>
+            </div>
+          </div>
+        )}
         {results.totalFiltered > 0 ? (
           <nav className={styles.pagination} aria-label="Content pages">
             <span>

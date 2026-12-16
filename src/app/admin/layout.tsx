@@ -17,14 +17,16 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
             <small>CONTENT STUDIO</small>
           </span>
         </Link>
-        <div className={styles.workspaceLabel}>WORKSPACE</div>
+        <div className={styles.workspaceLabel}>CONTENT OPERATIONS</div>
         <nav className={styles.navigation} aria-label="Admin navigation">
           <Link href="/admin">Overview</Link>
-          <Link href="/admin#entry-list-heading">Articles &amp; guides</Link>
+          <Link href="/admin#entry-list-heading">Content library</Link>
           <Link href="/admin/content/new">Create content</Link>
         </nav>
         <div className={styles.sidebarFoot}>
-          <span className={styles.statusDot} />
+          <span className={`${styles.statusDot} ${
+            hasDatabaseConfiguration() ? styles.statusConnected : styles.statusDisconnected
+          }`} />
           {hasDatabaseConfiguration() ? "MySQL configured" : "MySQL setup needed"}
         </div>
       </aside>
@@ -35,12 +37,29 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
             <button className={styles.signOut} type="submit">Sign out</button>
           </form>
         </header>
-        <Suspense
-          fallback={<main className={styles.content}>Loading superadmin workspace…</main>}
-        >
+        <Suspense fallback={<DashboardLoading />}>
           {children}
         </Suspense>
       </div>
     </div>
+  );
+}
+
+function DashboardLoading() {
+  return (
+    <main className={`${styles.content} ${styles.loadingDashboard}`} aria-busy="true">
+      <div className={styles.loadingHeading}>
+        <span className={styles.skeletonLine} />
+        <span className={`${styles.skeletonLine} ${styles.skeletonTitle}`} />
+        <span className={`${styles.skeletonLine} ${styles.skeletonSubtitle}`} />
+      </div>
+      <div className={styles.loadingStats} aria-hidden="true">
+        <span /><span /><span /><span />
+      </div>
+      <div className={styles.loadingPanel} aria-hidden="true">
+        <span /><span /><span />
+      </div>
+      <span className={styles.srOnly} role="status">Loading your content workspace…</span>
+    </main>
   );
 }
