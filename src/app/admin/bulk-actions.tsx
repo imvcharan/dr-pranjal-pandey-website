@@ -1,0 +1,21 @@
+"use client";
+
+import { useActionState } from "react";
+import { bulkEditorialEntriesAction } from "@/app/admin/actions";
+import styles from "./admin.module.scss";
+
+export function BulkActions() {
+  const [state, action, pending] = useActionState(bulkEditorialEntriesAction, {});
+  return (
+    <div className={styles.bulkActions}>
+      <form id="bulk-action-form" action={action}>
+        <span>With selected:</span>
+        <button type="submit" name="operation" value="publish" disabled={pending}>Publish</button>
+        <button type="submit" name="operation" value="unpublish" disabled={pending}>Unpublish</button>
+        <button type="submit" name="operation" value="trash" disabled={pending}>Move to trash</button>
+        {pending ? <span className={styles.srOnly} role="status">Applying changes…</span> : null}
+      </form>
+      {state.error ? <p className={styles.bulkError} role="alert">{state.error}</p> : null}
+    </div>
+  );
+}

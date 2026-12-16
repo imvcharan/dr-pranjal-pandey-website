@@ -1,31 +1,70 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import type {
-  EditorialContentNode,
   EditorialEntry,
   EditorialImage,
 } from "@/lib/editorial-content";
 import { saveEditorialEntryAction } from "@/app/admin/actions";
+import { uploadEditorialMediaAction } from "@/app/admin/media-actions";
+import { EditorialContentEditor } from "./content-editor";
 import styles from "./admin.module.scss";
 
 export function EditorialFormClient({
   entry,
   content,
-  contentText,
-  hasRichFormatting,
   images,
-  defaultDate,
+  defaultPublishAtLocal,
+  defaultTimezone,
 }: {
   entry?: EditorialEntry;
-  content: EditorialContentNode[];
-  contentText: string;
-  hasRichFormatting: boolean;
+  content: NonNullable<EditorialEntry["content"]>;
   images: EditorialImage[];
-  defaultDate: string;
+  defaultPublishAtLocal: string;
+  defaultTimezone: string;
 }) {
   const [state, action, pending] = useActionState(saveEditorialEntryAction, {});
+  const [uploadState, uploadAction, uploadPending] = useActionState(
+    uploadEditorialMediaAction,
+    {},
+  );
+  const [featuredImage, setFeaturedImage] = useState<string | null>(
+    entry?.featuredImage ? JSON.stringify(entry.featuredImage) : null,
+  );
+  const [contentType, setContentType] = useState(entry?.type ?? "post");
+  const [title, setTitle] = useState(entry?.title ?? "");
+  const [slug, setSlug] = useState(entry?.slug ?? "");
+  const [slugEdited, setSlugEdited] = useState(Boolean(entry?.slug));
+  const [published, setPublished] = useState(entry?.published ?? false);
+
+  const availableImages = uploadState.image
+    ? [
+        uploadState.image,
+        ...images.filter((image) => image.src !== uploadState.image?.src),
+      ]
+    : images;
+  const featuredImageValue =
+    featuredImage === null
+      ? uploadState.image
+        ? JSON.stringify(uploadState.image)
+        : ""
+      : featuredImage;
+
+  function updateTitle(value: string) {
+    setTitle(value);
+    if (!slugEdited) {
+      setSlug(
+        value
+          .normalize("NFKD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "")
+          .slice(0, 191),
+      );
+    }
+  }
 
   return (
     <main className={styles.content}>
@@ -37,98 +76,160 @@ export function EditorialFormClient({
             Draft an article or a treatment guide for the public site.
           </p>
         </div>
+        {entry?.id ? (
+          <div className={styles.formHeaderActions}>
+            <Link href={`/admin/content/${entry.id}/history`}>Revision history</Link>
+            <Link href={`/admin/content/${entry.id}/preview`} target="_blank">
+              Preview
+            </Link>
+          </div>
+        ) : null}
       </header>
+      <form action={uploadAction} className={`${styles.panel} ${styles.mediaUploadPanel}`}>
+        <div>
+          <h2>Upload a featured image</h2>
+          <p>PNG, JPEG or WebP, up to 5 MB. Images are stored in MySQL.</p>
+        </div>
+        <label className={styles.field}>
+          Image file
+          <input name="file" type="file" accept="image/png,image/jpeg,image/webp" required />
+        </label>
+        <label className={styles.field}>
+          Alternative text
+          <input name="altText" maxLength={500} required />
+        </label>
+        {uploadState.error ? <p className={styles.formError} role="alert">{uploadState.error}</p> : null}
+        <button className={styles.secondaryButton} type="submit" disabled={uploadPending}>
+          {uploadPending ? "Uploading…" : "Upload and select"}
+        </button>
+      </form>
       <form action={action} className={`${styles.panel} ${styles.formPanel}`}>
         {entry ? <input type="hidden" name="id" value={entry.id} /> : null}
-        <input type="hidden" name="contentOriginal" value={JSON.stringify(content)} />
         <div className={styles.formGrid}>
           <label className={styles.field}>
             Content type
-            <select name="type" defaultValue={entry?.type ?? "post"}>
+            <select
+              name="type"
+              value={contentType}
+              onChange={(event) =>
+                setContentType(event.target.value === "treatment" ? "treatment" : "post")
+              }
+            >
               <option value="post">Article</option>
               <option value="treatment">Treatment guide</option>
             </select>
           </label>
           <label className={styles.field}>
-            Publication date
-            <input name="date" type="date" defaultValue={defaultDate} required />
+            Publish date and time
+            <input
+              name="publishAtLocal"
+              type="datetime-local"
+              defaultValue={defaultPublishAtLocal}
+              required
+            />
+          </label>
+          <label className={styles.field}>
+            Timezone
+            <select name="timezone" defaultValue={defaultTimezone}>
+              <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
+              <option value="UTC">UTC</option>
+              <option value="Europe/London">Europe/London</option>
+              <option value="America/New_York">America/New_York</option>
+            </select>
             <span className={styles.helpText}>
-              Published entries become visible on this date; future dates schedule publication.
+              Scheduled publishing uses this timezone and runs automatically.
             </span>
           </label>
           <label className={`${styles.field} ${styles.wideField}`}>
             Title
-            <input name="title" defaultValue={entry?.title} maxLength={255} required />
+            <input
+              name="title"
+              value={title}
+              onChange={(event) => updateTitle(event.target.value)}
+              maxLength={255}
+              required
+            />
           </label>
           <label className={`${styles.field} ${styles.wideField}`}>
             URL slug
-            <input name="slug" defaultValue={entry?.slug} maxLength={191} required />
+            <input
+              name="slug"
+              value={slug}
+              onChange={(event) => {
+                setSlugEdited(true);
+                setSlug(event.target.value);
+              }}
+              maxLength={191}
+              required
+            />
             <span className={styles.helpText}>
               Public URL: /your-slug/. Use lowercase letters, numbers and hyphens.
             </span>
           </label>
-          <label className={styles.field}>
-            Category
-            <input
-              name="category"
-              defaultValue={entry?.type === "post" ? entry.category : ""}
-              maxLength={120}
-            />
-          </label>
+          {contentType === "post" ? (
+            <label className={styles.field}>
+              Category
+              <input
+                name="category"
+                defaultValue={entry?.type === "post" ? entry.category : ""}
+                maxLength={120}
+                required
+              />
+            </label>
+          ) : null}
           <label className={`${styles.field} ${styles.wideField}`}>
             Featured image
             <select
               name="featuredImage"
-              defaultValue={entry?.featuredImage ? JSON.stringify(entry.featuredImage) : ""}
+              value={featuredImageValue}
+              onChange={(event) => setFeaturedImage(event.target.value)}
             >
               <option value="">No featured image</option>
-              {images.map((image) => (
+              {availableImages.map((image) => (
                 <option key={image.src} value={JSON.stringify(image)}>
                   {image.alt || image.src}
                 </option>
               ))}
             </select>
             <span className={styles.helpText}>
-              Select an image already in the site library. Uploads are not enabled in this local
-              version.
+              Select an existing library image or upload a new one above.
             </span>
           </label>
           <label className={`${styles.field} ${styles.wideField}`}>
             Search / card excerpt
             <textarea name="excerpt" defaultValue={entry?.excerpt} maxLength={5000} required />
           </label>
-          <div className={`${styles.field} ${styles.wideField}`}>
-            <label htmlFor="contentText">Article content</label>
-            <textarea
-              id="contentText"
-              name="contentText"
-              defaultValue={contentText}
-              required
-              style={{ minHeight: 260 }}
-            />
-            <span className={styles.helpText}>
-              Separate paragraphs with a blank line. If you change this text, existing formatting,
-              links and inline images will be replaced with plain paragraphs.
-            </span>
-            {hasRichFormatting ? (
-              <label className={styles.checkbox}>
-                <input name="replaceFormatting" type="checkbox" />
-                I understand this removes existing headings, links, lists and inline images.
-              </label>
-            ) : null}
-          </div>
+          <EditorialContentEditor content={content} images={availableImages} />
         </div>
         {state.error ? <p className={styles.formError} role="alert">{state.error}</p> : null}
         <label className={styles.checkbox}>
-          <input name="published" type="checkbox" defaultChecked={entry?.published ?? false} />
-          Publish on the selected date
+          <input
+            name="published"
+            type="checkbox"
+            checked={published}
+            onChange={(event) => setPublished(event.target.checked)}
+          />
+          Publish at the selected date and time
         </label>
         <div className={styles.formActions}>
           <button className={styles.primaryButton} type="submit" disabled={pending}>
-            {pending ? "Saving..." : entry ? "Save changes" : "Save draft"}
+            {pending
+              ? "Saving…"
+              : entry
+                ? "Save changes"
+                : published
+                  ? "Save and publish"
+                  : "Save draft"}
           </button>
           <Link className={styles.secondaryButton} href="/admin">Cancel</Link>
         </div>
+        {entry?.id ? (
+          <p className={styles.helpText}>
+            Save changes first to update what appears on the preview page.
+          </p>
+        ) : (
+          <p className={styles.helpText}>Save this item first to preview it.</p>
+        )}
       </form>
     </main>
   );

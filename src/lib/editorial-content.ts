@@ -53,6 +53,8 @@ interface EditorialEntryBase {
   title: string;
   date: string;
   excerpt: string;
+  publishedAtUtc?: string;
+  publicationTimezone?: string;
   featuredImage: EditorialImage | null;
   content: EditorialContentNode[];
   published?: boolean;
@@ -155,7 +157,8 @@ export function parseEditorialImage(value: unknown, path = "image"): EditorialIm
     });
   }
   if (
-    !src.startsWith("/images/site-content/") ||
+    (!src.startsWith("/images/site-content/") &&
+      !/^\/api\/editorial-media\/[0-9a-f-]{36}$/i.test(src)) ||
     src.includes("\\") ||
     src.includes("?") ||
     src.includes("#") ||
@@ -197,6 +200,26 @@ export function parseEditorialContentNode(
   const attributes: Record<string, string> = {};
   for (const [name, attribute] of Object.entries(rawAttributes)) {
     attributes[name] = requireString(attribute, `${path}.attributes.${name}`);
+  }
+
+  if (tag === "a" && attributes.href) {
+    const href = attributes.href.trim();
+    if (
+      !href.startsWith("https://") &&
+      !href.startsWith("http://") &&
+      !href.startsWith("mailto:") &&
+      !href.startsWith("tel:") &&
+      !(href.startsWith("/") && !href.startsWith("//") && !href.includes("\\")) &&
+      !href.startsWith("#")
+    ) {
+      throw new Error(`Invalid imported content at ${path}: unsupported link URL`);
+    }
+    if (attributes.target === "_blank") {
+      attributes.rel = "noopener noreferrer";
+    } else {
+      delete attributes.target;
+      delete attributes.rel;
+    }
   }
 
   if (tag === "img") {

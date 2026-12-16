@@ -16,7 +16,7 @@ Open [http://localhost:3000](http://localhost:3000). Run `npm run lint` and `npm
 The editorial dashboard is available at [http://localhost:3000/admin](http://localhost:3000/admin). It uses a single superadmin identity from server-only environment variables and a local MySQL database.
 
 1. Copy `.env.example` to `.env.local`.
-2. Set `SUPERADMIN_EMAIL` and a unique `SUPERADMIN_PASSWORD`. Generate an `ADMIN_SESSION_SECRET` of at least 32 characters (PowerShell):
+2. Set the MySQL connection fields (`MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, and `MYSQL_PASSWORD`) along with `SUPERADMIN_EMAIL` and a unique `SUPERADMIN_PASSWORD`. For local Docker, use the example values in `.env.example`. Generate an `ADMIN_SESSION_SECRET` of at least 32 characters (PowerShell):
 
    ```powershell
    $bytes = New-Object byte[] 32
@@ -28,17 +28,16 @@ The editorial dashboard is available at [http://localhost:3000/admin](http://loc
 4. Apply the database migrations and seed the current imported articles and treatment guides with `npm run db:setup`. Migrations are tracked, and seeding is additive: existing edited rows are left unchanged.
 5. Run `npm run dev` and sign in at `/admin/login`.
 
-The public site reads published entries from MySQL when `DATABASE_URL` is set; without it, the existing imported JSON remains the public fallback. Never commit `.env.local` or production credentials.
+The public site reads published entries from MySQL when the `MYSQL_*` connection fields are set; without them, the existing imported JSON remains the public fallback. Existing deployments may continue using `DATABASE_URL` until they migrate to separate fields. Never commit `.env.local` or production credentials.
 
 ### Production deployment
 
 - Replace all local-only database and superadmin credentials. Keep `ADMIN_SESSION_SECRET` random and at least 32 characters; changing `SUPERADMIN_PASSWORD` invalidates existing sessions.
-- The production build runs `npm run db:migrate` before compiling Next.js. Set `DATABASE_URL` using Hostinger's database connection flow so pending migrations are applied during deployment. Back up the database before deploying schema changes.
-- To copy the imported articles into a new production database, run `npm run db:seed` once in the Hostinger app environment. Seeding is additive; it is deliberately not run on every app start.
+- The production build applies migrations and performs a one-time starter-content bootstrap. Set `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, and `MYSQL_PASSWORD` from Hostinger's database connection flow; separating credentials avoids URL-encoding passwords. `DATABASE_URL` is still accepted as a compatibility fallback. The seed marker prevents later builds from re-adding deleted starter entries; `npm run db:seed -- --force` explicitly adds any missing starter entries. Back up the database before deploying schema changes.
 - Remote MySQL connections require verified TLS. Configure a trusted CA if your provider does not use a system-trusted certificate.
 - The login limiter keys attempts by client IP using `x-real-ip` or the first `x-forwarded-for` address. Put the app behind a trusted reverse proxy that overwrites these headers; do not allow clients to supply the trusted IP headers directly.
 - Keep the dashboard behind HTTPS and restrict access at the network or identity-provider layer where possible. Failed-login counters are stored as keyed hashes and expire after one day.
-- New entries are drafts by default. Published entries with a future publication date become visible on that date (UTC).
+- New entries are drafts by default. Scheduled entries become visible at the selected date and time in the chosen timezone.
 
 ## Workspace structure
 

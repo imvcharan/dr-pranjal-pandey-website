@@ -1,11 +1,35 @@
-import { createHmac, createHash, timingSafeEqual } from "node:crypto";
+import {
+  createHmac,
+  createHash,
+  randomBytes,
+  scryptSync,
+  timingSafeEqual,
+} from "node:crypto";
+import type { RowDataPacket } from "mysql2";
 import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { checkLoginRateLimit, recordSuccessfulLogin } from "@/lib/login-rate-limit";
+import { getMysqlPool } from "@/lib/mysql";
 
 const cookieName = "drpranjal_admin_session";
 const sessionDurationSeconds = 60 * 60 * 8;
+const passwordKeyLength = 64;
+
+export type AdminPrincipal = {
+  id: string | null;
+  email: string;
+  role: "SUPERADMIN" | "EDITOR";
+  sessionVersion: number;
+};
+
+type SessionPayload = {
+  kind: "superadmin" | "editor";
+  id: string | null;
+  email: string;
+  expires: number;
+  version: string | number;
+};
 
 function requiredEnv(name: string) {
   const value = process.env[name];
@@ -27,44 +51,135 @@ function sign(payload: string) {
     .digest("base64url");
 }
 
-function credentialVersion() {
+function superadminVersion() {
   return createHmac("sha256", requiredEnv("ADMIN_SESSION_SECRET"))
     .update(requiredEnv("SUPERADMIN_PASSWORD"))
     .digest("base64url");
 }
 
-async function validSession(token: string | undefined) {
+function serializeSession(payload: SessionPayload) {
+  const encoded = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  return `${encoded}.${sign(encoded)}`;
+}
+
+function setSession(token: string) {
+  return cookies().then((jar) => jar.set(cookieName, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    path: "/admin",
+    maxAge: sessionDurationSeconds,
+  }));
+}
+
+export function hashAdminPassword(password: string) {
+  const salt = randomBytes(16);
+  const key = scryptSync(password, salt, passwordKeyLength);
+  return `scrypt$${salt.toString("base64url")}$${key.toString("base64url")}`;
+}
+
+function verifyAdminPassword(password: string, encoded: string) {
+  const [algorithm, saltValue, keyValue] = encoded.split("$");
+  if (algorithm !== "scrypt" || !saltValue || !keyValue) {
+    return false;
+  }
+  const salt = Buffer.from(saltValue, "base64url");
+  const expected = Buffer.from(keyValue, "base64url");
+  if (salt.length !== 16 || expected.length !== passwordKeyLength) {
+    return false;
+  }
+  const actual = scryptSync(password, salt, passwordKeyLength);
+  return timingSafeEqual(actual, expected);
+}
+
+async function validSession(token: string | undefined): Promise<AdminPrincipal | null> {
   if (!token) {
-    return false;
+    return null;
+  }
+  const [encoded, signature] = token.split(".");
+  if (!encoded || !signature || !safeEqual(sign(encoded), signature)) {
+    return null;
   }
 
-  const [payload, signature] = token.split(".");
-  if (!payload || !signature || !safeEqual(sign(payload), signature)) {
-    return false;
+  let payload: SessionPayload;
+  try {
+    payload = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8"));
+  } catch {
+    return null;
   }
 
-  const [email, expires, version] = Buffer.from(payload, "base64url").toString().split("|");
+  if (
+    !payload.email ||
+    !Number.isSafeInteger(payload.expires) ||
+    payload.expires <= Math.floor(Date.now() / 1000)
+  ) {
+    return null;
+  }
+
+  if (payload.kind === "superadmin") {
+    await io();
+    if (
+      payload.email !== process.env.SUPERADMIN_EMAIL ||
+      payload.version !== superadminVersion()
+    ) {
+      return null;
+    }
+    return { id: null, email: payload.email, role: "SUPERADMIN", sessionVersion: 0 };
+  }
+
+  if (payload.kind !== "editor" || !payload.id || !Number.isSafeInteger(payload.version)) {
+    return null;
+  }
+
   await io();
-  return (
-    Boolean(email) &&
-    email === process.env.SUPERADMIN_EMAIL &&
-    version === credentialVersion() &&
-    Number(expires) > Math.floor(Date.now() / 1000)
+  const [rows] = await getMysqlPool().execute<Array<RowDataPacket & {
+    email: string;
+    role: "EDITOR";
+    active: number | boolean;
+    session_version: number;
+  }>>(
+    "SELECT email, role, active, session_version FROM admin_users WHERE id = ? LIMIT 1",
+    [payload.id],
   );
-}
-
-export async function requireSuperadmin() {
-  if (!(await hasValidSuperadminSession())) {
-    redirect("/admin/login");
+  const user = rows[0];
+  if (
+    !user ||
+    !user.active ||
+    user.email !== payload.email ||
+    Number(user.session_version) !== payload.version
+  ) {
+    return null;
   }
+  return {
+    id: payload.id,
+    email: user.email,
+    role: user.role,
+    sessionVersion: Number(user.session_version),
+  };
 }
 
-export async function hasValidSuperadminSession() {
+export async function getCurrentAdmin(): Promise<AdminPrincipal | null> {
   const jar = await cookies();
   return validSession(jar.get(cookieName)?.value);
 }
 
-export async function signInSuperadmin(
+export async function requireSuperadmin() {
+  const user = await getCurrentAdmin();
+  if (user?.role !== "SUPERADMIN") {
+    redirect("/admin/login");
+  }
+  return user;
+}
+
+export async function requireEditor() {
+  const user = await getCurrentAdmin();
+  if (!user) {
+    redirect("/admin/login");
+  }
+  return user;
+}
+
+export async function signInAdmin(
   email: string,
   password: string,
   clientAddress: string,
@@ -84,33 +199,53 @@ export async function signInSuperadmin(
     return { authenticated: false, retryAfterSeconds: rateLimit.retryAfterSeconds };
   }
 
-  const authenticated =
-    safeEqual(email.trim().toLowerCase(), expectedEmail.trim().toLowerCase()) &&
-    safeEqual(password, expectedPassword);
-  if (!authenticated) {
-    return {
-      authenticated: false,
-      attemptsRemaining: rateLimit.attemptsRemaining,
+  const normalizedEmail = email.trim().toLowerCase();
+  let payload: SessionPayload | null = null;
+  if (
+    safeEqual(normalizedEmail, expectedEmail.trim().toLowerCase()) &&
+    safeEqual(password, expectedPassword)
+  ) {
+    payload = {
+      kind: "superadmin",
+      id: null,
+      email: expectedEmail,
+      expires: Math.floor(Date.now() / 1000) + sessionDurationSeconds,
+      version: superadminVersion(),
     };
+  } else {
+    const [rows] = await getMysqlPool().execute<Array<RowDataPacket & {
+      id: string;
+      email: string;
+      password_hash: string;
+      active: number | boolean;
+      session_version: number;
+    }>>(
+      `SELECT id, email, password_hash, active, session_version
+      FROM admin_users WHERE email_normalized = ? LIMIT 1`,
+      [normalizedEmail],
+    );
+    const user = rows[0];
+    if (user?.active && verifyAdminPassword(password, user.password_hash)) {
+      payload = {
+        kind: "editor",
+        id: user.id,
+        email: user.email,
+        expires: Math.floor(Date.now() / 1000) + sessionDurationSeconds,
+        version: Number(user.session_version),
+      };
+    }
+  }
+
+  if (!payload) {
+    return { authenticated: false, attemptsRemaining: rateLimit.attemptsRemaining };
   }
 
   await recordSuccessfulLogin(clientAddress);
-  const expires = Math.floor(Date.now() / 1000) + sessionDurationSeconds;
-  const payload = Buffer.from(
-    `${expectedEmail}|${expires}|${credentialVersion()}`,
-  ).toString("base64url");
-  const jar = await cookies();
-  jar.set(cookieName, `${payload}.${sign(payload)}`, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
-    path: "/admin",
-    maxAge: sessionDurationSeconds,
-  });
+  await setSession(serializeSession(payload));
   return { authenticated: true };
 }
 
-export async function signOutSuperadmin() {
+export async function signOutAdmin() {
   const jar = await cookies();
   jar.set(cookieName, "", {
     httpOnly: true,

@@ -4,23 +4,26 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
   createEditorialEntry,
-  deleteEditorialEntry,
   findEntryById,
-  plainTextToContent,
   setEditorialEntryPublished,
   updateEditorialEntry,
-  contentToPlainText,
+  purgeEditorialEntry,
+  restoreEditorialRevision,
+  restoreTrashedEditorialEntry,
+  trashEditorialEntry,
 } from "@/lib/editorial-data";
-import { signInSuperadmin, signOutSuperadmin, requireSuperadmin } from "@/lib/admin-auth";
+import { signInAdmin, signOutAdmin, requireEditor, requireSuperadmin } from "@/lib/admin-auth";
 import { getClientAddress } from "@/lib/login-rate-limit";
 import { headers } from "next/headers";
+import { getDatabaseFailureMessage } from "@/lib/mysql";
 import {
   parseEditorialContentNode,
   parseEditorialImage,
-  hasRichEditorialFormatting,
   getKnownEditorialImages,
   type EditorialContentNode,
 } from "@/lib/editorial-content";
+import { findEditorialMedia, listEditorialMedia } from "@/lib/editorial-media";
+import { localDateTimeToUtc } from "@/lib/publication-time";
 
 export type LoginActionState = { error?: string };
 export type EditorialSaveState = { error?: string };
@@ -32,16 +35,17 @@ export async function loginAction(
   const email = String(formData.get("email") ?? "");
   const password = String(formData.get("password") ?? "");
   const address = getClientAddress(await headers());
-  let result: Awaited<ReturnType<typeof signInSuperadmin>>;
+  let result: Awaited<ReturnType<typeof signInAdmin>>;
   try {
-    result = await signInSuperadmin(email, password, address);
+    result = await signInAdmin(email, password, address);
   } catch (error) {
     const code = error && typeof error === "object" && "code" in error
       ? error.code
       : undefined;
-    if (code === "ECONNREFUSED" || code === "ETIMEDOUT" || code === "ER_NO_SUCH_TABLE") {
-      console.error("Superadmin sign-in database unavailable:", code);
-      return { error: "Sign-in is temporarily unavailable. Check that MySQL is running and migrated." };
+    const message = getDatabaseFailureMessage(error);
+    if (message) {
+      console.error("Admin sign-in database failure:", code);
+      return { error: `Sign-in is temporarily unavailable. ${message}` };
     }
     throw error;
   }
@@ -58,7 +62,7 @@ export async function loginAction(
 }
 
 export async function logoutAction() {
-  await signOutSuperadmin();
+  await signOutAdmin();
   redirect("/admin/login");
 }
 
@@ -72,58 +76,88 @@ function requiredField(formData: FormData, name: string, maxLength: number) {
 
 class EditorialInputError extends Error {}
 
-function readContent(formData: FormData): EditorialContentNode[] {
-  const text = String(formData.get("contentText") ?? "");
-  if (text.length > 200_000) {
-    throw new EditorialInputError("Article content must be under 200,000 characters.");
+function reportDatabaseFailure(context: string, error: unknown) {
+  const message = getDatabaseFailureMessage(error);
+  if (!message) {
+    return undefined;
   }
+  const code = error && typeof error === "object" && "code" in error
+    ? error.code
+    : undefined;
+  console.error(`${context}:`, code ?? "unknown database error");
+  return message;
+}
 
-  const original = String(formData.get("contentOriginal") ?? "");
-  if (original) {
-    if (original.length > 500_000) {
-      throw new EditorialInputError("Existing article content is too large to edit.");
-    }
-    let value: unknown;
-    try {
-      value = JSON.parse(original);
-    } catch (error) {
-      throw new EditorialInputError("The existing content could not be validated.", { cause: error });
-    }
-    if (!Array.isArray(value)) {
-      throw new EditorialInputError("The existing content must be a list.");
-    }
-    let nodes: EditorialContentNode[];
-    try {
-      nodes = value.map((node, index) =>
-        parseEditorialContentNode(node, `content[${index}]`),
-      );
-    } catch (error) {
-      if (error instanceof Error) {
-        throw new EditorialInputError(error.message, { cause: error });
-      }
-      throw error;
-    }
-    if (text.trim() && contentToPlainText(nodes) === text.trim()) {
-      return nodes;
-    }
-    if (
-      hasRichEditorialFormatting(nodes) &&
-      formData.get("replaceFormatting") !== "on"
-    ) {
-      throw new EditorialInputError(
-        "This article contains formatting. Confirm that you want to replace it with plain paragraphs.",
-      );
-    }
+async function readContent(formData: FormData): Promise<EditorialContentNode[]> {
+  const serialized = String(formData.get("contentJson") ?? "");
+  if (!serialized || serialized.length > 500_000) {
+    throw new EditorialInputError("Article content is empty or too large to save.");
   }
-
-  const nodes = plainTextToContent(text);
-  if (nodes.length === 0) {
+  let value: unknown;
+  try {
+    value = JSON.parse(serialized);
+  } catch (error) {
+    throw new EditorialInputError("Article formatting could not be validated.", { cause: error });
+  }
+  if (!Array.isArray(value) || value.length === 0) {
     throw new EditorialInputError("Content cannot be empty.");
+  }
+  let nodes: EditorialContentNode[];
+  try {
+    nodes = value.map((node, index) =>
+      parseEditorialContentNode(node, `content[${index}]`),
+    );
+  } catch (error) {
+    if (error instanceof Error) {
+      throw new EditorialInputError(error.message, { cause: error });
+    }
+    throw error;
+  }
+  const hasMeaningfulContent = (items: EditorialContentNode[]): boolean =>
+    items.some((node) =>
+      node.type === "text"
+        ? Boolean(node.text.trim())
+        : node.tag === "img" || hasMeaningfulContent(node.children),
+    );
+  if (!hasMeaningfulContent(nodes)) {
+    throw new EditorialInputError("Add text or an image before saving.");
+  }
+  const embeddedMedia = new Map<
+    string,
+    Extract<EditorialContentNode, { type: "element" }>["attributes"]
+  >();
+  const visit = (items: EditorialContentNode[]) => {
+    for (const node of items) {
+      if (node.type !== "element") continue;
+      if (node.tag === "img" && node.attributes.src?.startsWith("/api/editorial-media/")) {
+        embeddedMedia.set(node.attributes.src, node.attributes);
+      }
+      visit(node.children);
+    };
+  };
+  visit(nodes);
+  if (embeddedMedia.size) {
+    const mediaImages = await listEditorialMedia();
+    const media = new Map<string, (typeof mediaImages)[number]>();
+    for (const image of mediaImages) {
+      media.set(image.src, image);
+    }
+    for (const [src, attributes] of embeddedMedia) {
+      const image = media.get(src);
+      if (
+        !image ||
+        image.alt !== attributes.alt ||
+        image.width !== Number(attributes.width) ||
+        image.height !== Number(attributes.height)
+      ) {
+        throw new EditorialInputError("An embedded image is no longer available in the media library.");
+      }
+    }
   }
   return nodes;
 }
 
-function readFeaturedImage(formData: FormData) {
+async function readFeaturedImage(formData: FormData) {
   const value = String(formData.get("featuredImage") ?? "");
   if (!value) {
     return null;
@@ -131,11 +165,25 @@ function readFeaturedImage(formData: FormData) {
 
   try {
     const image = parseEditorialImage(JSON.parse(value), "featuredImage");
-    if (!image || !getKnownEditorialImages().some((known) => known.src === image.src)) {
+    if (!image) {
       throw new Error("Image is not in the site library.");
     }
-    return image;
+    const knownImage =
+      getKnownEditorialImages().find((known) => known.src === image.src) ??
+      await findEditorialMedia(image.src);
+    if (
+      !knownImage ||
+      knownImage.alt !== image.alt ||
+      knownImage.width !== image.width ||
+      knownImage.height !== image.height
+    ) {
+      throw new Error("Image is not in the site library.");
+    }
+    return knownImage;
   } catch (error) {
+    if (getDatabaseFailureMessage(error)) {
+      throw error;
+    }
     if (error instanceof Error) {
       throw new EditorialInputError("Choose a valid image from the site library.", {
         cause: error,
@@ -145,7 +193,7 @@ function readFeaturedImage(formData: FormData) {
   }
 }
 
-function readEntry(formData: FormData) {
+async function readEntry(formData: FormData) {
   const typeValue = String(formData.get("type") ?? "");
   if (typeValue !== "post" && typeValue !== "treatment") {
     throw new EditorialInputError("Choose either an article or a treatment guide.");
@@ -157,15 +205,21 @@ function readEntry(formData: FormData) {
   if (new Set(["admin", "api", "blog", "gallery", "treatments"]).has(slug)) {
     throw new EditorialInputError("That slug is reserved for a site route.");
   }
-  const date = requiredField(formData, "date", 10);
-  const parsedDate = new Date(`${date}T00:00:00Z`);
-  if (
-    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-    Number.isNaN(parsedDate.valueOf()) ||
-    parsedDate.toISOString().slice(0, 10) !== date
-  ) {
-    throw new EditorialInputError("Enter a valid publication date.");
+  const publishAtLocal = requiredField(formData, "publishAtLocal", 16);
+  const timezone = requiredField(formData, "timezone", 64);
+  if (!["Asia/Kolkata", "UTC", "Europe/London", "America/New_York"].includes(timezone)) {
+    throw new EditorialInputError("Choose a supported publication timezone.");
   }
+  let publishedAtUtc: string;
+  try {
+    publishedAtUtc = localDateTimeToUtc(publishAtLocal, timezone);
+  } catch (error) {
+    if (error instanceof Error) {
+      throw new EditorialInputError(error.message, { cause: error });
+    }
+    throw error;
+  }
+  const date = publishAtLocal.slice(0, 10);
 
   return {
     type: typeValue,
@@ -174,9 +228,11 @@ function readEntry(formData: FormData) {
     date,
     category: typeValue === "post" ? requiredField(formData, "category", 120) : null,
     excerpt: requiredField(formData, "excerpt", 5_000),
-    content: readContent(formData),
-    featuredImage: readFeaturedImage(formData),
+    content: await readContent(formData),
+    featuredImage: await readFeaturedImage(formData),
     published: formData.get("published") === "on",
+    publishedAtUtc,
+    publicationTimezone: timezone,
   } as const;
 }
 
@@ -194,14 +250,18 @@ export async function saveEditorialEntryAction(
   _previousState: EditorialSaveState,
   formData: FormData,
 ): Promise<EditorialSaveState> {
-  await requireSuperadmin();
+  const actor = await requireEditor();
   const id = String(formData.get("id") ?? "");
-  let entry: ReturnType<typeof readEntry>;
+  let entry: Awaited<ReturnType<typeof readEntry>>;
   try {
-    entry = readEntry(formData);
+    entry = await readEntry(formData);
   } catch (error) {
     if (error instanceof EditorialInputError) {
       return { error: error.message };
+    }
+    const databaseMessage = reportDatabaseFailure("Admin content validation database failure", error);
+    if (databaseMessage) {
+      return { error: `Could not validate the selected content. ${databaseMessage}` };
     }
     throw error;
   }
@@ -212,10 +272,14 @@ export async function saveEditorialEntryAction(
       return { error: "This content was removed or is no longer available. Reload the library." };
     }
     try {
-      await updateEditorialEntry(id, entry);
+      await updateEditorialEntry(id, entry, actor);
     } catch (error) {
       if (isDuplicateSlugError(error)) {
         return { error: "That URL slug is already in use. Choose another slug." };
+      }
+      const databaseMessage = reportDatabaseFailure("Admin content update database failure", error);
+      if (databaseMessage) {
+        return { error: `Could not save changes. ${databaseMessage}` };
       }
       throw error;
     }
@@ -225,10 +289,14 @@ export async function saveEditorialEntryAction(
   }
 
   try {
-    await createEditorialEntry(entry);
+    await createEditorialEntry(entry, actor);
   } catch (error) {
     if (isDuplicateSlugError(error)) {
       return { error: "That URL slug is already in use. Choose another slug." };
+    }
+    const databaseMessage = reportDatabaseFailure("Admin content creation database failure", error);
+    if (databaseMessage) {
+      return { error: `Could not create content. ${databaseMessage}` };
     }
     throw error;
   }
@@ -247,26 +315,100 @@ function isDuplicateSlugError(
 }
 
 export async function toggleEditorialEntryAction(formData: FormData) {
-  await requireSuperadmin();
+  const actor = await requireEditor();
   const id = requiredField(formData, "id", 36);
   const entry = await findEntryById(id);
   if (!entry) {
     throw new Error("The editorial entry no longer exists.");
   }
   const published = formData.get("published") === "true";
-  await setEditorialEntryPublished(id, published);
+  await setEditorialEntryPublished(id, published, actor);
   revalidateEditorialPages(entry.slug);
   redirect("/admin?notice=updated");
 }
 
 export async function deleteEditorialEntryAction(formData: FormData) {
-  await requireSuperadmin();
+  const actor = await requireEditor();
   const id = requiredField(formData, "id", 36);
   const entry = await findEntryById(id);
   if (!entry) {
     throw new Error("The editorial entry no longer exists.");
   }
-  await deleteEditorialEntry(id);
+  await trashEditorialEntry(id, actor);
   revalidateEditorialPages(entry.slug);
-  redirect("/admin?notice=deleted");
+  revalidatePath("/admin/trash");
+  redirect("/admin?notice=trashed");
+}
+
+export async function restoreTrashedEntryAction(formData: FormData) {
+  const actor = await requireEditor();
+  const id = requiredField(formData, "id", 36);
+  const slug = await restoreTrashedEditorialEntry(id, actor);
+  revalidateEditorialPages(slug);
+  revalidatePath("/admin/trash");
+  redirect("/admin/trash?notice=restored");
+}
+
+export async function purgeTrashedEntryAction(formData: FormData) {
+  const actor = await requireSuperadmin();
+  const id = requiredField(formData, "id", 36);
+  await purgeEditorialEntry(id, actor);
+  revalidatePath("/admin/trash");
+  redirect("/admin/trash?notice=purged");
+}
+
+export async function restoreEditorialRevisionAction(formData: FormData) {
+  const actor = await requireEditor();
+  const id = requiredField(formData, "id", 36);
+  const revision = Number(formData.get("revision"));
+  if (!Number.isSafeInteger(revision) || revision < 1) {
+    throw new Error("Choose a valid revision.");
+  }
+  const entry = await findEntryById(id);
+  if (!entry) {
+    throw new Error("The editorial entry no longer exists.");
+  }
+  const restoredSlug = await restoreEditorialRevision(id, revision, actor);
+  revalidateEditorialPages(entry.slug);
+  revalidateEditorialPages(restoredSlug);
+  redirect(`/admin/content/${id}/history?notice=revision-restored`);
+}
+
+export async function bulkEditorialEntriesAction(
+  _previousState: EditorialSaveState,
+  formData: FormData,
+): Promise<EditorialSaveState> {
+  const actor = await requireEditor();
+  const operation = String(formData.get("operation") ?? "");
+  const ids = [...new Set(formData.getAll("ids").map(String))]
+    .filter((id) => /^[\da-f-]{36}$/i.test(id))
+    .slice(0, 50);
+  if (!ids.length || !["publish", "unpublish", "trash"].includes(operation)) {
+    return { error: "Select at least one item and choose an action." };
+  }
+  try {
+    for (const id of ids) {
+      const entry = await findEntryById(id);
+      if (!entry) {
+        continue;
+      }
+      if (operation === "trash") {
+        await trashEditorialEntry(id, actor);
+      } else {
+        await setEditorialEntryPublished(id, operation === "publish", actor);
+      }
+      revalidateEditorialPages(entry.slug);
+    }
+  } catch (error) {
+    const databaseMessage = reportDatabaseFailure("Admin bulk operation database failure", error);
+    if (databaseMessage) {
+      return {
+        error: `The bulk operation stopped early; some earlier items may already have changed. ${databaseMessage}`,
+      };
+    }
+    throw error;
+  }
+  revalidatePath("/admin");
+  revalidatePath("/admin/trash");
+  redirect(`/admin?notice=bulk-${operation}`);
 }

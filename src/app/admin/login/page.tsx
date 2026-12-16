@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { hasValidSuperadminSession } from "@/lib/admin-auth";
+import { getCurrentAdmin } from "@/lib/admin-auth";
 import { hasDatabaseConfiguration } from "@/lib/mysql";
 import { LoginForm } from "./login-form";
 import styles from "../admin.module.scss";
@@ -8,19 +8,20 @@ export const instant = false;
 
 export default async function AdminLoginPage({
 }: PageProps<"/admin/login">) {
-  if (await hasValidSuperadminSession()) {
+  if (await getCurrentAdmin()) {
     redirect("/admin");
   }
 
   const adminPassword = process.env.SUPERADMIN_PASSWORD;
   const sessionSecret = process.env.ADMIN_SESSION_SECRET;
+  const databaseConfigured = hasDatabaseConfiguration();
   const configured = Boolean(
     process.env.SUPERADMIN_EMAIL &&
     adminPassword &&
     adminPassword.length >= 8 &&
     sessionSecret &&
     sessionSecret.length >= 32 &&
-    hasDatabaseConfiguration(),
+    databaseConfigured,
   );
 
   return (
@@ -34,9 +35,9 @@ export default async function AdminLoginPage({
             Set SUPERADMIN_EMAIL, SUPERADMIN_PASSWORD and ADMIN_SESSION_SECRET in .env.local.
           </div>
         ) : null}
-        {!process.env.DATABASE_URL ? (
+        {!databaseConfigured ? (
           <div className={styles.loginAlert}>
-            Configure DATABASE_URL and start the local MySQL service before using content tools.
+            Set MYSQL_HOST, MYSQL_PORT, MYSQL_DATABASE, MYSQL_USER, and MYSQL_PASSWORD, then start MySQL.
           </div>
         ) : null}
         <LoginForm configured={configured} />

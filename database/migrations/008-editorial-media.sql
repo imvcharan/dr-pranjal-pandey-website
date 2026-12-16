@@ -1,0 +1,13 @@
+CREATE TABLE IF NOT EXISTS editorial_media (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  filename VARCHAR(255) NOT NULL,
+  mime_type VARCHAR(64) NOT NULL,
+  file_size INT UNSIGNED NOT NULL,
+  width SMALLINT UNSIGNED NOT NULL,
+  height SMALLINT UNSIGNED NOT NULL,
+  alt_text VARCHAR(500) NOT NULL,
+  file_data LONGBLOB NOT NULL,
+  uploaded_by VARCHAR(254) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX editorial_media_created (created_at)
+);

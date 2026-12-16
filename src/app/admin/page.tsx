@@ -3,7 +3,8 @@ import {
   toggleEditorialEntryAction,
 } from "@/app/admin/actions";
 import { DeleteEntryForm } from "@/app/admin/delete-entry-form";
-import { requireSuperadmin } from "@/lib/admin-auth";
+import { BulkActions } from "@/app/admin/bulk-actions";
+import { requireEditor } from "@/lib/admin-auth";
 import {
   listAdminEditorialEntries,
   type EditorialAdminFilters,
@@ -31,14 +32,14 @@ function formatDate(value: string) {
 export default async function AdminDashboardPage({
   searchParams,
 }: PageProps<"/admin">) {
-  await requireSuperadmin();
+  await requireEditor();
   if (!hasDatabaseConfiguration()) {
     return (
       <main className={styles.content}>
         <p className={styles.eyebrow}>Database connection required</p>
         <h1>Finish local setup</h1>
         <p className={styles.subheading}>
-          Configure DATABASE_URL in .env.local, start MySQL with docker compose --env-file
+          Configure the MYSQL_* values in .env.local, start MySQL with docker compose --env-file
           .env.local up -d, then run npm run db:setup.
         </p>
       </main>
@@ -50,6 +51,12 @@ export default async function AdminDashboardPage({
   const query = singleParam(params.q).slice(0, 100);
   const rawType = singleParam(params.type);
   const rawStatus = singleParam(params.status);
+  const rawSort = singleParam(params.sort);
+  const sort =
+    rawSort === "title" || rawSort === "type" || rawSort === "status" || rawSort === "updated"
+      ? rawSort
+      : "updated";
+  const order = singleParam(params.order) === "asc" ? "asc" : "desc";
   const type = rawType === "post" || rawType === "treatment" ? rawType : undefined;
   const status =
     rawStatus === "published" || rawStatus === "scheduled" || rawStatus === "draft"
@@ -60,7 +67,7 @@ export default async function AdminDashboardPage({
     Number.isSafeInteger(requestedPage) && requestedPage > 0
       ? Math.min(requestedPage, 10_000)
       : 1;
-  const filters: EditorialAdminFilters = { query, type, status, page, pageSize: 25 };
+  const filters: EditorialAdminFilters = { query, type, status, page, pageSize: 25, sort, order };
   const results = await listAdminEditorialEntries(filters);
   const totalPages = Math.max(1, Math.ceil(results.totalFiltered / filters.pageSize));
   const currentPage = Math.min(page, totalPages);
@@ -72,7 +79,18 @@ export default async function AdminDashboardPage({
     if (query) search.set("q", query);
     if (type) search.set("type", type);
     if (status) search.set("status", status);
+    search.set("sort", sort);
+    search.set("order", order);
     search.set("page", String(nextPage));
+    return `/admin?${search.toString()}#entry-list-heading`;
+  };
+  const sortHref = (column: NonNullable<EditorialAdminFilters["sort"]>) => {
+    const search = new URLSearchParams();
+    if (query) search.set("q", query);
+    if (type) search.set("type", type);
+    if (status) search.set("status", status);
+    search.set("sort", column);
+    search.set("order", sort === column && order === "asc" ? "desc" : "asc");
     return `/admin?${search.toString()}#entry-list-heading`;
   };
   const publishingRate = results.totalEntries
@@ -209,26 +227,43 @@ export default async function AdminDashboardPage({
               <option value="draft">Drafts</option>
             </select>
           </label>
+          <input type="hidden" name="sort" value={sort} />
+          <input type="hidden" name="order" value={order} />
           <button className={styles.secondaryButton} type="submit">Filter</button>
           {hasActiveFilters ? (
             <Link className={styles.clearFilters} href="/admin#entry-list-heading">Clear filters</Link>
           ) : null}
         </form>
         {entries.length ? (
-          <div className={styles.tableScroll}>
+          <>
+            <BulkActions />
+            <div className={styles.tableScroll}>
             <table className={styles.entryTable}>
               <thead>
                 <tr>
-                  <th scope="col">Content</th>
-                  <th scope="col">Type</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Last updated</th>
+                  <th scope="col"><span className={styles.srOnly}>Select</span></th>
+                  <th scope="col"><Link href={sortHref("title")}>Content</Link></th>
+                  <th scope="col"><Link href={sortHref("type")}>Type</Link></th>
+                  <th scope="col"><Link href={sortHref("status")}>Status</Link></th>
+                  <th scope="col"><Link href={sortHref("updated")}>Last updated</Link></th>
                   <th scope="col"><span className={styles.srOnly}>Actions</span></th>
                 </tr>
               </thead>
               <tbody>
           {entries.map((entry) => (
             <tr key={entry.id ?? entry.slug}>
+              <td>
+                {entry.id ? (
+                  <input
+                    className={styles.rowCheckbox}
+                    type="checkbox"
+                    name="ids"
+                    value={entry.id}
+                    form="bulk-action-form"
+                    aria-label={`Select ${entry.title}`}
+                  />
+                ) : null}
+              </td>
               <td>
                 <div className={styles.entryTitle}>{entry.title}</div>
                 <div className={styles.entrySlug}>/{entry.slug}/</div>
@@ -267,6 +302,7 @@ export default async function AdminDashboardPage({
                     <details className={styles.moreActions}>
                       <summary aria-label={`More actions for ${entry.title}`}>···</summary>
                       <div className={styles.actionMenu}>
+                        <Link href={`/admin/content/${entry.id}/history`}>Revision history</Link>
                         <form action={toggleEditorialEntryAction}>
                           <input type="hidden" name="id" value={entry.id} />
                           <input
@@ -291,6 +327,7 @@ export default async function AdminDashboardPage({
               </tbody>
             </table>
           </div>
+          </>
         ) : (
           <div className={styles.emptyState}>
             <span className={styles.emptyIcon} aria-hidden="true">

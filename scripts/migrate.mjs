@@ -1,26 +1,9 @@
-import nextEnv from "@next/env";
 import mysql from "mysql2/promise";
 import { readdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { getMysqlConnectionOptions } from "./mysql-config.mjs";
 
-nextEnv.loadEnvConfig(process.cwd());
-
-const connectionString = process.env.DATABASE_URL;
-if (!connectionString) {
-  throw new Error("DATABASE_URL is required. Copy .env.example to .env.local first.");
-}
-
-const url = new URL(connectionString);
-const local = url.hostname === "127.0.0.1" || url.hostname === "localhost";
-const connection = await mysql.createConnection({
-  host: url.hostname,
-  port: Number(url.port || 3306),
-  user: decodeURIComponent(url.username),
-  password: decodeURIComponent(url.password),
-  database: decodeURIComponent(url.pathname.replace(/^\//, "")),
-  ssl: local ? undefined : { rejectUnauthorized: true },
-  allowPublicKeyRetrieval: local,
-});
+const connection = await mysql.createConnection(getMysqlConnectionOptions());
 
 try {
   await connection.execute(`

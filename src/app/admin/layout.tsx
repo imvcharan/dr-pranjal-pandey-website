@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { logoutAction } from "@/app/admin/actions";
-import { hasDatabaseConfiguration } from "@/lib/mysql";
+import { AdminNavigation } from "@/app/admin/admin-navigation";
+import { getCurrentAdmin } from "@/lib/admin-auth";
+import { getDatabaseHealth } from "@/lib/mysql";
 import styles from "./admin.module.scss";
 
 export const instant = false;
@@ -18,17 +20,12 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
           </span>
         </Link>
         <div className={styles.workspaceLabel}>CONTENT OPERATIONS</div>
-        <nav className={styles.navigation} aria-label="Admin navigation">
-          <Link href="/admin">Overview</Link>
-          <Link href="/admin#entry-list-heading">Content library</Link>
-          <Link href="/admin/content/new">Create content</Link>
-        </nav>
-        <div className={styles.sidebarFoot}>
-          <span className={`${styles.statusDot} ${
-            hasDatabaseConfiguration() ? styles.statusConnected : styles.statusDisconnected
-          }`} />
-          {hasDatabaseConfiguration() ? "MySQL configured" : "MySQL setup needed"}
-        </div>
+        <Suspense fallback={<nav className={styles.navigation} aria-label="Admin navigation" />}>
+          <AdminNavigationServer />
+        </Suspense>
+        <Suspense fallback={<div className={styles.sidebarFoot}>Checking database…</div>}>
+          <DatabaseStatus />
+        </Suspense>
       </aside>
       <div className={styles.adminMain}>
         <header className={styles.topbar}>
@@ -41,6 +38,26 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
           {children}
         </Suspense>
       </div>
+    </div>
+  );
+}
+
+async function AdminNavigationServer() {
+  const user = await getCurrentAdmin();
+  return <AdminNavigation showTeam={user?.role === "SUPERADMIN"} />;
+}
+
+async function DatabaseStatus() {
+  const health = await getDatabaseHealth();
+  const statusClass = health.status === "connected"
+    ? styles.statusConnected
+    : health.status === "unavailable" || health.status === "invalid"
+      ? styles.statusDisconnected
+      : styles.statusWarning;
+  return (
+    <div className={styles.sidebarFoot} title={health.message}>
+      <span className={`${styles.statusDot} ${statusClass}`} aria-hidden="true" />
+      {health.message}
     </div>
   );
 }
