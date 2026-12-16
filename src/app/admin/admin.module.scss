@@ -2,11 +2,6 @@ $navy: #10233f;
 $muted: #748197;
 $line: #e8edf3;
 
-:global(body:has(.adminFrame) > header.site-header),
-:global(body:has(.adminFrame) > footer.site-footer) {
-  display: none;
-}
-
 .adminFrame {
   display: flex;
   min-height: 100vh;
