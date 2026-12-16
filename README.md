@@ -33,7 +33,7 @@ The public site reads published entries from MySQL when `DATABASE_URL` is set; w
 ### Production deployment
 
 - Replace all local-only database and superadmin credentials. Keep `ADMIN_SESSION_SECRET` random and at least 32 characters; changing `SUPERADMIN_PASSWORD` invalidates existing sessions.
-- The production start command runs `npm run db:migrate` before starting Next.js. Set `DATABASE_URL` using Hostinger's database connection flow and ensure its start command is `npm start`. Migrations are tracked and only pending migrations are applied. Back up the database before deploying schema changes.
+- The production build runs `npm run db:migrate` before compiling Next.js. Set `DATABASE_URL` using Hostinger's database connection flow so pending migrations are applied during deployment. Back up the database before deploying schema changes.
 - To copy the imported articles into a new production database, run `npm run db:seed` once in the Hostinger app environment. Seeding is additive; it is deliberately not run on every app start.
 - Remote MySQL connections require verified TLS. Configure a trusted CA if your provider does not use a system-trusted certificate.
 - The login limiter keys attempts by client IP using `x-real-ip` or the first `x-forwarded-for` address. Put the app behind a trusted reverse proxy that overwrites these headers; do not allow clients to supply the trusted IP headers directly.
