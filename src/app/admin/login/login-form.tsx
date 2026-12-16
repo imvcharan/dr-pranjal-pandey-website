@@ -1,0 +1,26 @@
+"use client";
+
+import { useActionState } from "react";
+import { loginAction } from "@/app/admin/actions";
+import styles from "../admin.module.scss";
+
+export function LoginForm({ configured }: { configured: boolean }) {
+  const [state, action, pending] = useActionState(loginAction, {});
+
+  return (
+    <form action={action} className={styles.loginFields}>
+      <label className={styles.field}>
+        Email
+        <input name="email" type="email" autoComplete="username" required />
+      </label>
+      <label className={styles.field}>
+        Password
+        <input name="password" type="password" autoComplete="current-password" required />
+      </label>
+      {state.error ? <p className={styles.loginAlert} role="alert">{state.error}</p> : null}
+      <button className={styles.primaryButton} type="submit" disabled={!configured || pending}>
+        {pending ? "Checking credentials..." : "Sign in securely"}
+      </button>
+    </form>
+  );
+}

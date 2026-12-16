@@ -1,69 +1,500 @@
 import Image from "next/image";
+import Link from "next/link";
+import { Suspense } from "react";
+import { CertificateCarousel } from "@/components/certificate-carousel";
+import { EditorialCard } from "@/components/editorial-card";
+import { listPublicEditorialEntries } from "@/lib/editorial-data";
+import {
+  careAreas,
+  contactDetails,
+  consultationSteps,
+  credentials,
+  achievementCertificates,
+  featuredVideos,
+  homeFaqs,
+} from "@/lib/site-content";
+
+type CareIconKind = (typeof careAreas)[number]["icon"];
+
+function ArrowIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+      <path d="M3.5 10h12m-5-5 5 5-5 5" />
+    </svg>
+  );
+}
+
+function CalendarIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+      <rect x="3.5" y="5" width="17" height="16" rx="2" />
+      <path d="M7.5 3v4M16.5 3v4M3.5 9.5h17M8 13h3v3H8zM14 13h3" />
+    </svg>
+  );
+}
+
+function LocationIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+      <path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z" />
+      <circle cx="12" cy="10" r="2.2" />
+    </svg>
+  );
+}
+
+function ExpertiseIcon({ kind }: { kind: "brain" | "spine" | "care" }) {
+  if (kind === "brain") {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 40 40" fill="none">
+        <path d="M20 8c-2.3-3.1-7.5-2-8 2.1-4.7-.2-6.7 5.7-3.3 8.6-2.5 3.8.4 8.7 4.9 8.4.8 4.1 5.6 5.6 8.4 2.6V9.1A5.2 5.2 0 0 0 20 8Z" />
+        <path d="M20 8c2.3-3.1 7.5-2 8 2.1 4.7-.2 6.7 5.7 3.3 8.6 2.5 3.8-.4 8.7-4.9 8.4-.8 4.1-5.6 5.6-8.4 2.6V9.1A5.2 5.2 0 0 1 20 8Z" />
+        <path d="M12 14c2 0 2.7 1.6 2.2 3.1m.5 6.7c2.4-.4 3.3-2.2 2.6-4.1m8.7-5.7c-2 0-2.7 1.6-2.2 3.1m-.5 6.7c-2.4-.4-3.3-2.2-2.6-4.1" />
+      </svg>
+    );
+  }
+
+  if (kind === "spine") {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 40 40" fill="none">
+        <path d="M20 5v30" />
+        <path d="M15.5 8.5c2-1.5 7-1.5 9 0l-1 3.3h-7l-1-3.3Zm0 7c2-1.5 7-1.5 9 0l-1 3.3h-7l-1-3.3Zm0 7c2-1.5 7-1.5 9 0l-1 3.3h-7l-1-3.3Zm0 7c2-1.5 7-1.5 9 0l-1 3.3h-7l-1-3.3Z" />
+        <path d="m15 10-4 1m14-1 4 1m-14 6-4 1m14-1 4 1m-14 6-4 1m14-1 4 1" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg aria-hidden="true" viewBox="0 0 40 40" fill="none">
+      <path d="M20 34s-13-7.6-13-17a7.3 7.3 0 0 1 13-4.5A7.3 7.3 0 0 1 33 17c0 9.4-13 17-13 17Z" />
+      <path d="M10 20h5l2.2-4.5 4.2 9 2.1-4.5H30" />
+    </svg>
+  );
+}
+
+function CareIcon({ kind }: { kind: CareIconKind }) {
+  if (kind === "brain") {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 64 64" fill="none">
+        <path d="M32 12c-3.4-4.2-10.5-2.5-11.2 3.2-6.8-.3-9.7 8.1-4.8 12.3-3.6 5.5.6 12.5 7.1 12.1 1.2 5.9 8.1 8 12.2 3.7V13.6c-1.2-.8-2.3-1.4-3.3-1.6Z" />
+        <path d="M32 12c3.4-4.2 10.5-2.5 11.2 3.2 6.8-.3 9.7 8.1 4.8 12.3 3.6 5.5-.6 12.5-7.1 12.1-1.2 5.9-8.1 8-12.2 3.7V13.6c1.2-.8 2.3-1.4 3.3-1.6Z" />
+        <path d="M20 23c3 .3 4.2 2.4 3.3 5.1m1.3 7.2c3.1-.6 4.4-2.8 3.7-5.6m15-6.7c-3 .3-4.2 2.4-3.3 5.1m-1.3 7.2c-3.1-.6-4.4-2.8-3.7-5.6" />
+      </svg>
+    );
+  }
+
+  if (kind === "spine") {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 64 64" fill="none">
+        <path d="M32 8v48" />
+        <path d="M25 12c3-2 11-2 14 0l-1.4 5h-11.2L25 12Zm0 10c3-2 11-2 14 0l-1.4 5h-11.2L25 22Zm0 10c3-2 11-2 14 0l-1.4 5h-11.2L25 32Zm0 10c3-2 11-2 14 0l-1.4 5h-11.2L25 42Zm0 8c3-2 11-2 14 0l-1.4 5h-11.2L25 50Z" />
+        <path d="m25 14-7 2m21-2 7 2m-21 8-7 2m21-2 7 2m-21 8-7 2m21-2 7 2" />
+      </svg>
+    );
+  }
+
+  if (kind === "stroke") {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 64 64" fill="none">
+        <path d="M32 10c-10.5 0-19 8.3-19 18.5S21.5 49 32 49s19-10.3 19-20.5S42.5 10 32 10Z" />
+        <path d="M32 49v7m-7 0h14M21 25c4-5 7-4 10 0s6 5 12 0m-23 8c4-5 7-4 10 0s6 5 12 0" />
+        <circle cx="32" cy="29" r="3" />
+      </svg>
+    );
+  }
+
+  if (kind === "epilepsy") {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 64 64" fill="none">
+        <path d="M8 33h10l5-12 8 24 7-18 5 8h13" />
+        <path d="M13 14h38M13 51h38" opacity=".45" />
+        <circle cx="31" cy="33" r="22" />
+      </svg>
+    );
+  }
+
+  if (kind === "headache") {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 64 64" fill="none">
+        <path d="M33 11c-11 0-19 8-19 19v13c0 2.2 1.8 4 4 4h7v7h16v-9c6-4 10-10 10-17 0-10-8-17-18-17Z" />
+        <path d="m32 18-4 8 7 3-5 8m14-15 3-4m-3 15 5 2" />
+        <circle cx="33" cy="30" r="17" opacity=".35" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg aria-hidden="true" viewBox="0 0 64 64" fill="none">
+      <path d="M32 53V34m0 0L17 19m15 15 15-15M32 34l-12 8m12-8 12 8" />
+      <path d="M17 19c-4-4-9 2-5 6l5 5 5-5c4-4-1-10-5-6Zm30 0c-4-4-9 2-5 6l5 5 5-5c4-4-1-10-5-6Z" />
+      <circle cx="32" cy="33" r="4" />
+      <circle cx="20" cy="43" r="3" />
+      <circle cx="44" cy="43" r="3" />
+      <path d="M24 55h16" />
+    </svg>
+  );
+}
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <Suspense fallback={<main className="container">Loading the clinic site...</main>}>
+      <HomeContent />
+    </Suspense>
+  );
+}
+
+async function HomeContent() {
+  const entries = await listPublicEditorialEntries();
+  const blogPosts = entries.filter((entry) => entry.type === "post");
+  const treatments = entries.filter((entry) => entry.type === "treatment");
+
+  return (
+    <main>
+      <section className="hero" aria-labelledby="hero-title">
+        <video
+          className="hero-background-video"
+          aria-hidden="true"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          poster="/images/hero-surgical-care-poster.jpg"
+        >
+          <source src="/videos/hero-surgical-care.mp4" type="video/mp4" />
+        </video>
+        <div className="hero-background-glow" aria-hidden="true" />
+        <div className="container hero-grid">
+          <div className="hero-copy">
+            <p className="hero-kicker">
+              <span className="kicker-line" />
+              Neurosciences · Brain &amp; Spine Care
+            </p>
+            <h1 id="hero-title">
+              Advanced
+              <br />
+              Brain &amp; Spine Care.
+              <span>Guided by Expertise.</span>
+            </h1>
+            <p className="hero-description">
+              Personalised neurosurgical care with a focus on clarity,
+              precision and patient wellbeing.
+            </p>
+            <div className="hero-actions">
+              <a className="button button-cyan" href="#contact">
+                <CalendarIcon />
+                Book a consultation
+              </a>
+              <a className="button button-hero-outline" href="#care">
+                <span className="play-icon" aria-hidden="true">▶</span>
+                Explore treatments
+              </a>
+            </div>
+            <p className="hero-qualifications">
+              Dr. Pranjal Pandey <span>·</span> MBBS, MS, MCh Neurosurgery
+            </p>
+          </div>
+
+          <div className="hero-visual">
+            <div className="neural-art" aria-hidden="true" />
+            <div className="hero-portrait">
+              <Image
+                src="/images/dr-pranjal-pandey.png"
+                alt=""
+                fill
+                priority
+                sizes="(max-width: 760px) 45vw, 230px"
+                className="hero-doctor-photo"
+              />
+              <span className="portrait-label">Dr. Pranjal Pandey · Neurosurgeon</span>
+            </div>
+            <span className="hero-art-label" aria-hidden="true">BRAIN · SPINE · NERVES</span>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+
+        <div className="container expertise-ribbon" id="expertise">
+          <div className="ribbon-item">
+            <ExpertiseIcon kind="brain" />
+            <span>Neurosurgical expertise</span>
+          </div>
+          <span className="ribbon-divider" />
+          <div className="ribbon-item">
+            <ExpertiseIcon kind="spine" />
+            <span>Brain &amp; spine care</span>
+          </div>
+          <span className="ribbon-divider" />
+          <div className="ribbon-item">
+            <ExpertiseIcon kind="care" />
+            <span>Patient-first approach</span>
+          </div>
+        </div>
+      </section>
+
+      <section className="credentials-section" aria-labelledby="credentials-title">
+        <div className="container">
+          <div className="credentials-heading">
+            <p className="section-eyebrow"><span /> Training &amp; recognition <span /></p>
+            <h2 id="credentials-title">Academic foundations. Specialist training.</h2>
+            <p>
+              Qualifications and recognition listed in Dr. Pandey&apos;s
+              professional profile.
+            </p>
+          </div>
+          <div className="credentials-grid">
+            {credentials.map((credential, index) => (
+              <article className="credential-card" key={credential.label}>
+                <span className="credential-index">0{index + 1}</span>
+                <strong>{credential.label}</strong>
+                <h3>{credential.detail}</h3>
+                <p>{credential.note}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="care-section" id="care" aria-labelledby="care-title">
+        <div className="container">
+          <div className="section-heading">
+            <p className="section-eyebrow"><span /> Treatments <span /></p>
+            <h2 id="care-title">Specialised Care Across Brain &amp; Spine Conditions</h2>
+          </div>
+          <div className="care-grid">
+            {careAreas.map((area) => (
+              <Link
+                className="care-card"
+                href={`/${area.slug}/`}
+                key={area.title}
+                aria-label={`Read about ${area.title}`}
+              >
+                <span className="care-icon">
+                  <CareIcon kind={area.icon} />
+                </span>
+                <span className="care-card-copy">
+                  <strong>{area.title}</strong>
+                  <span>{area.description}</span>
+                </span>
+                <ArrowIcon />
+              </Link>
+            ))}
+          </div>
+          <Link className="all-treatments-link" href="/treatments/">
+            Explore all {treatments.length} treatment guides <ArrowIcon />
+          </Link>
+        </div>
+      </section>
+
+      <section className="doctor-section" id="doctor" aria-labelledby="doctor-title">
+        <div className="container doctor-grid">
+          <div className="doctor-photo-frame">
             <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+              src="/images/dr-pranjal-pandey.png"
+              alt="Dr. Pranjal Pandey, neurosurgeon"
+              fill
+              sizes="(max-width: 760px) 82vw, 360px"
+              className="doctor-photo"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
+            <span>Dr. Pranjal Pandey · New Delhi</span>
+          </div>
+          <div className="doctor-copy">
+            <p className="section-eyebrow"><span /> About <span /></p>
+            <h2 id="doctor-title">Meet Dr. Pranjal Pandey</h2>
+            <p>
+              Dr. Pranjal Pandey is a neurosurgeon with experience in the
+              diagnosis and surgical care of complex brain, spine and
+              neurological conditions. His approach centres on patient
+              communication, clear explanations and considered care.
+            </p>
+            <p>
+              He holds MBBS, MS in General Surgery and MCh in Neurosurgery.
+              His areas of interest include minimally invasive cranial and
+              spinal procedures.
+            </p>
+            <a className="button button-outline-dark" href="#contact">
+              Know more about Dr. Pranjal <ArrowIcon />
+            </a>
+          </div>
+          <div className="doctor-watermark" aria-hidden="true">
+            <ExpertiseIcon kind="brain" />
+          </div>
+        </div>
+      </section>
+
+      <section className="featured-videos-section" id="videos" aria-labelledby="videos-title">
+        <div className="container">
+          <div className="media-section-heading">
+            <div>
+              <p className="section-eyebrow"><span /> Learn from the specialist <span /></p>
+              <h2 id="videos-title">Expert guidance, in your pocket.</h2>
+              <p>Clear, practical videos about common brain and spine concerns.</p>
+            </div>
+            <a
+              className="media-heading-link"
+              href="https://www.youtube.com/channel/UCYAuhZfBTLq2btZfBpdZrTQ"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Explore the YouTube channel <ArrowIcon />
+            </a>
+          </div>
+          <div className="featured-videos-grid">
+            {featuredVideos.map((video) => (
+              <a
+                className="video-card"
+                href={`https://www.youtube.com/watch?v=${video.id}`}
+                key={video.id}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`Watch video: ${video.title}`}
+              >
+                <span className="video-card-image">
+                  <Image
+                    src={video.image}
+                    alt=""
+                    fill
+                    sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 1040px) 45vw, 30vw"
+                  />
+                  <span className="video-card-category">{video.category}</span>
+                  <span className="video-card-play" aria-hidden="true">▶</span>
+                </span>
+                <span className="video-card-copy">
+                  <strong>{video.title}</strong>
+                  <span>Watch on YouTube <ArrowIcon /></span>
+                </span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="home-blog-section" aria-labelledby="home-blog-title">
+        <div className="container">
+          <div className="editorial-section-heading">
+            <div>
+              <p className="section-eyebrow"><span /> Brain &amp; spine insights <span /></p>
+              <h2 id="home-blog-title">Latest articles from the clinic</h2>
+            </div>
+            <Link className="editorial-card-link" href="/blog/">
+              Browse all articles <span aria-hidden="true">↗</span>
+            </Link>
+          </div>
+          <div className="editorial-card-grid home-blog-grid">
+            {blogPosts.slice(0, 3).map((post) => (
+              <EditorialCard
+                key={post.slug}
+                href={`/${post.slug}/`}
+                title={post.title}
+                excerpt={post.excerpt}
+                image={post.featuredImage}
+                label={post.category}
+                date={post.date}
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="certificates-section" id="achievements" aria-labelledby="achievements-title">
+        <div className="container">
+          <div className="media-section-heading certificates-heading">
+            <div>
+              <p className="section-eyebrow"><span /> Achievements &amp; certificates <span /></p>
+              <h2 id="achievements-title">The milestones behind the practice.</h2>
+              <p>A selection of certificates and recognition featured on Dr. Pandey&apos;s current website.</p>
+            </div>
+          </div>
+          <CertificateCarousel certificates={achievementCertificates} />
+        </div>
+      </section>
+
+      <section className="consultation-section" aria-labelledby="consultation-title">
+        <div className="container">
+          <div className="consultation-heading">
+            <p className="section-eyebrow"><span /> Your visit <span /></p>
+            <h2 id="consultation-title">A clear path to your consultation.</h2>
+            <p>Three simple ways to prepare for a conversation with the clinic.</p>
+          </div>
+          <div className="consultation-steps">
+            {consultationSteps.map((step, index) => (
+              <article className="consultation-step" key={step.title}>
+                <span className="step-number">0{index + 1}</span>
+                <h3>{step.title}</h3>
+                <p>{step.description}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="faq-section" aria-labelledby="faq-title">
+        <div className="container faq-layout">
+          <div className="faq-intro">
+            <p className="section-eyebrow"><span /> Helpful information <span /></p>
+            <h2 id="faq-title">Questions before you book?</h2>
+            <p>
+              Practical information to help you prepare. For personal medical
+              advice, please speak directly with a qualified clinician.
+            </p>
+            <a className="text-link" href={`tel:${contactDetails.phoneTel}`}>
+              Call the clinic <ArrowIcon />
+            </a>
+          </div>
+          <div className="faq-list">
+            {homeFaqs.map((faq) => (
+              <details className="faq-item" key={faq.question}>
+                <summary>
+                  {faq.question}
+                  <span aria-hidden="true">+</span>
+                </summary>
+                <p>{faq.answer}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="clinic-section" aria-labelledby="clinic-title">
+        <div className="container clinic-panel">
+          <div className="clinic-copy">
+            <p className="section-eyebrow"><span /> Find us <span /></p>
+            <h2 id="clinic-title">Visit the clinic in Saket.</h2>
+            <p className="clinic-name">Neuro Mind TMS Center</p>
+            <address>{contactDetails.address}</address>
+            <div className="clinic-actions">
+              <a
+                className="button button-cyan"
+                href="https://maps.google.com/?q=J-203+Block+J+Saket+New+Delhi+110017"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Get directions <ArrowIcon />
+              </a>
+              <a className="clinic-phone" href={`tel:${contactDetails.phoneTel}`}>
+                Call to confirm availability
+              </a>
+            </div>
+          </div>
+          <div className="clinic-map-art" aria-hidden="true">
+            <span className="map-road map-road-one" />
+            <span className="map-road map-road-two" />
+            <span className="map-road map-road-three" />
+            <span className="map-pin"><LocationIcon /></span>
+            <span className="map-label">SAKET · NEW DELHI</span>
+          </div>
+        </div>
+      </section>
+
+      <section className="appointment-section" id="contact" aria-labelledby="appointment-title">
+        <div className="container appointment-banner">
+          <div className="appointment-title">
+            <span className="appointment-icon"><CalendarIcon /></span>
+            <h2 id="appointment-title">Schedule Your Consultation</h2>
+          </div>
+          <p>Get expert opinion and personalised care for your brain and spine concerns.</p>
+          <a className="button button-cyan" href={`tel:${contactDetails.phoneTel}`}>
+            Book an appointment <ArrowIcon />
           </a>
         </div>
-      </main>
-    </div>
+      </section>
+    </main>
   );
 }

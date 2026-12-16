@@ -1,36 +1,106 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Dr. Pranjal Pandey — website redesign
 
-## Getting Started
+A Next.js App Router website for a refreshed neurosurgery practice. It includes a responsive homepage, locally imported WordPress articles and treatment guides, a clinic gallery, shared navigation/footer, video and certificate sections, and SEO metadata/sitemap.
 
-First, run the development server:
+## Run locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000). Run `npm run lint` and `npm run build` before submitting changes.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Local superadmin and MySQL
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The editorial dashboard is available at [http://localhost:3000/admin](http://localhost:3000/admin). It uses a single superadmin identity from server-only environment variables and a local MySQL database.
 
-## Learn More
+1. Copy `.env.example` to `.env.local`.
+2. Set `SUPERADMIN_EMAIL` and a unique `SUPERADMIN_PASSWORD`. Generate an `ADMIN_SESSION_SECRET` of at least 32 characters (PowerShell):
 
-To learn more about Next.js, take a look at the following resources:
+   ```powershell
+   $bytes = New-Object byte[] 32
+   [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+   [Convert]::ToBase64String($bytes)
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+3. Start Docker Desktop, then run `docker compose --env-file .env.local up -d`. MySQL is exposed only on `127.0.0.1:3306` and keeps data in a named volume.
+4. Apply the database migrations and seed the current imported articles and treatment guides with `npm run db:setup`. Migrations are tracked, and seeding is additive: existing edited rows are left unchanged.
+5. Run `npm run dev` and sign in at `/admin/login`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The public site reads published entries from MySQL when `DATABASE_URL` is set; without it, the existing imported JSON remains the public fallback. Never commit `.env.local` or production credentials.
 
-## Deploy on Vercel
+### Production deployment
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- Replace all local-only database and superadmin credentials. Keep `ADMIN_SESSION_SECRET` random and at least 32 characters; changing `SUPERADMIN_PASSWORD` invalidates existing sessions.
+- Run `npm run db:migrate` as a deployment step before enabling the admin. Back up the database before applying schema changes.
+- Remote MySQL connections require verified TLS. Configure a trusted CA if your provider does not use a system-trusted certificate.
+- The login limiter keys attempts by client IP using `x-real-ip` or the first `x-forwarded-for` address. Put the app behind a trusted reverse proxy that overwrites these headers; do not allow clients to supply the trusted IP headers directly.
+- Keep the dashboard behind HTTPS and restrict access at the network or identity-provider layer where possible. Failed-login counters are stored as keyed hashes and expire after one day.
+- New entries are drafts by default. Published entries with a future publication date become visible on that date (UTC).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Workspace structure
+
+```text
+src/
+  app/
+    globals.css       Design tokens and responsive styles
+    icon.svg          Existing browser tab icon
+    layout.tsx        Global metadata, structured data, header and footer
+    page.tsx          Homepage
+    blog/             Article archive
+    treatments/       Treatment guide archive
+    gallery/          Local clinic and care photographs
+    [slug]/           Imported article and treatment detail routes
+    sitemap.ts        Sitemap for all public content routes
+  components/
+    site-header.tsx   Responsive primary navigation and appointment CTA
+    site-footer.tsx   Clinic contact details and secondary navigation
+    editorial-card.tsx Reusable locally imaged article/treatment card
+    editorial-content.tsx Renderer for sanitized imported article content
+  lib/
+    site-content.ts   Shared contact, care-area and expertise content
+    editorial-content.ts Validated local editorial data
+scripts/
+  import-wordpress-content.py Imports public WordPress content and downloads images
+src/data/
+  wordpress-content.json Locally stored imported articles and treatment guides
+public/
+  brand-mark.svg      Previous mark retained as an unused asset
+  images/
+    drpranjal-logo-icon.png Supplied logo image used in the header and footer
+    dr-pranjal-pandey.png
+    neural-network.svg Original decorative brain/spine artwork
+    hero-surgical-care-poster.jpg Poster frame for the hero background video
+    certificates/       Downloaded public certificates and award image
+    site-content/       Downloaded images used by articles, treatments and gallery
+    videos/             Local thumbnails for featured YouTube videos
+  videos/
+    hero-surgical-care.mp4 Optimized silent hero background video
+```
+
+The visual system follows a dark navy and cyan medical-science theme with light blue treatment cards and serif display headings. Imported article, treatment and gallery images are stored under `public/images/site-content/`; rendered content references local paths rather than remote WordPress image URLs. To refresh the import, run `python scripts/import-wordpress-content.py` from the workspace root.
+
+## Existing site hierarchy reviewed
+
+The current sitemap and key profile/contact pages show these content groups:
+
+- Home
+- Doctor profile and qualifications
+- Conditions and treatment pages, including brain tumours, haemorrhage, stroke/paralysis, epilepsy, headaches/migraine, spine disorders, Parkinson's, dementia and neuro-infections
+- Surgical expertise
+- Blog and patient education articles
+- Gallery
+- Contact and appointment enquiries
+
+The homepage introduces care areas, expertise, doctor credentials, educational videos, certificates, a small recent-articles preview, FAQs and contact details. The full article and treatment archives are available at `/blog/` and `/treatments/`; individual pages preserve their existing root-level slugs.
+
+## SEO and migration notes
+
+- Keep current high-value page and article slugs wherever possible. Before launch, map every indexed URL and add permanent redirects for URLs that must change.
+- Transfer existing title/description metadata, canonical URLs, media alt text and article content; then publish an updated sitemap and robots rules.
+- The legacy site gives conflicting experience figures (10+ and 15+ years), so the redesign does not publish a year count until the clinic confirms it.
+- The homepage canonical URL and Physician JSON-LD use `https://www.drpranjal.com`; review these values before deploying to a different domain.
+- The `/admin` editorial dashboard uses a single environment-configured superadmin and MySQL. Start with the local setup above; review access controls, database credentials and rate limiting before exposing the admin route publicly.
+
+Medical content and claims should be reviewed by the practice before publication.

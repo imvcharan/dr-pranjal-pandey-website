@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 540" fill="none">
+  <defs>
+    <radialGradient id="aura" cx="52%" cy="48%" r="57%">
+      <stop offset="0" stop-color="#006eaa" stop-opacity=".36"/>
+      <stop offset=".62" stop-color="#006eaa" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#00152e" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="node">
+      <stop stop-color="#ecffff"/>
+      <stop offset=".3" stop-color="#4bf2ff"/>
+      <stop offset="1" stop-color="#12a9ed" stop-opacity=".08"/>
+    </radialGradient>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+  </defs>
+  <ellipse cx="371" cy="270" rx="340" ry="270" fill="url(#aura)"/>
+  <g stroke="#19d7f4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M333 80c-12-19-38-27-59-16-16-9-39-5-50 13-25-3-45 16-43 39-22 8-29 34-17 53-18 17-17 45 2 59-11 24 1 50 27 56-3 25 16 45 41 43 12 22 39 27 58 11 11 18 28 24 44 14V83c-1-8-2-12-3-15Z" stroke-width="2.3" opacity=".8"/>
+    <path d="M337 80c12-19 38-27 59-16 16-9 39-5 50 13 25-3 45 16 43 39 22 8 29 34 17 53 18 17 17 45-2 59 11 24-1 50-27 56 3 25-16 45-41 43-12 22-39 27-58 11-11 18-28 24-44 14V83c1-8 2-12 3-15Z" stroke-width="2.3" opacity=".8"/>
+    <path d="M211 127c22 8 26 25 16 42m-43 25c22-2 35 12 35 31m-6 45c23-7 39 3 47 23m15-211c-1 24 11 35 31 37m-48 18c20 4 28 18 23 37m4 31c-19 7-25 21-19 39m25 18c20-5 35 3 39 21m22-184c-13 18-10 35 7 47m-14 17c14 13 12 30-3 42m3 25c17 10 18 25 5 41m116-219c1 24-11 35-31 37m48 18c-20 4-28 18-23 37m-4 31c19 7 25 21 19 39m-25 18c-20-5-35 3-39 21m-22-184c13 18 10 35-7 47m14 17c-14 13-12 30 3 42m-3 25c-17 10-18 25-5 41" stroke-width="1.15" opacity=".58"/>
+    <path d="m190 190 44-21 42 25 47-16m-133 51 59-21 46 27 40-28m-111 67 45-30 43 24 39-16m-17-107 36 18 39-20 39 23m-74 39 43 21 38-22 34 27m-101 20 48 16 42-26 27 15" stroke-width=".85" opacity=".36"/>
+  </g>
+  <g fill="url(#node)">
+    <circle cx="233" cy="169" r="11"/><circle cx="276" cy="194" r="9"/>
+    <circle cx="323" cy="178" r="12"/><circle cx="190" cy="220" r="8"/>
+    <circle cx="249" cy="230" r="11"/><circle cx="295" cy="257" r="9"/>
+    <circle cx="336" cy="229" r="10"/><circle cx="230" cy="287" r="9"/>
+    <circle cx="274" cy="318" r="10"/><circle cx="321" cy="302" r="8"/>
+    <circle cx="383" cy="169" r="9"/><circle cx="430" cy="194" r="11"/>
+    <circle cx="475" cy="174" r="8"/><circle cx="405" cy="235" r="10"/>
+    <circle cx="456" cy="258" r="9"/><circle cx="384" cy="284" r="8"/>
+  </g>
+  <g fill="#4beeff" opacity=".68">
+    <circle cx="233" cy="169" r="2"/><circle cx="276" cy="194" r="2"/>
+    <circle cx="323" cy="178" r="2.2"/><circle cx="249" cy="230" r="2"/>
+    <circle cx="336" cy="229" r="2"/><circle cx="274" cy="318" r="2"/>
+    <circle cx="430" cy="194" r="2"/><circle cx="405" cy="235" r="2"/>
+    <circle cx="456" cy="258" r="2"/>
+  </g>
+  <g stroke="#18cbed" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M626 61c-11 44-8 76 1 108s9 69 1 101-9 67-1 99 10 66 1 109" stroke-width="2.2" opacity=".75"/>
+    <path d="M604 91c10-7 21-7 31 0l-3 12c-8 5-17 5-25 0l-3-12Zm-2 44c10-7 21-7 31 0l-3 12c-8 5-17 5-25 0l-3-12Zm3 44c10-7 21-7 31 0l-3 12c-8 5-17 5-25 0l-3-12Zm0 44c10-7 21-7 31 0l-3 12c-8 5-17 5-25 0l-3-12Zm-1 44c10-7 21-7 31 0l-3 12c-8 5-17 5-25 0l-3-12Zm1 44c10-7 21-7 31 0l-3 12c-8 5-17 5-25 0l-3-12Zm0 44c10-7 21-7 31 0l-3 12c-8 5-17 5-25 0l-3-12Zm-1 44c10-7 21-7 31 0l-3 12c-8 5-17 5-25 0l-3-12Z" stroke-width="1.45" opacity=".77"/>
+  </g>
+  <g stroke="#ffb778" stroke-linecap="round" opacity=".75">
+    <path d="M610 184h29m-30 178h29m-29 89h29" stroke-width="1"/>
+    <circle cx="624" cy="191" r="8" fill="#ffb778" fill-opacity=".09"/>
+    <circle cx="624" cy="369" r="8" fill="#ffb778" fill-opacity=".09"/>
+    <circle cx="624" cy="458" r="8" fill="#ffb778" fill-opacity=".09"/>
+  </g>
+  <g fill="#5beeff">
+    <circle cx="136" cy="155" r="2"/><circle cx="159" cy="337" r="1.5"/>
+    <circle cx="520" cy="114" r="2"/><circle cx="531" cy="328" r="1.5"/>
+    <circle cx="562" cy="420" r="2"/><circle cx="111" cy="269" r="1.4"/>
+  </g>
+</svg>
