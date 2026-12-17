@@ -7,6 +7,11 @@ export function partitionRelatedEntries<T>(
   carouselEntries: T[];
 };
 
+export function resolvePublicFeaturedImage<T>(
+  databaseImage: T | null,
+  importedImage: T | null,
+): T | null;
+
 export function getPublicationDateForSave(
   currentDate: string,
   currentPublishedAtUtc: string | undefined,

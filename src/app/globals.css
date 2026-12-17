@@ -376,8 +376,8 @@ iframe {
   background: linear-gradient(115deg, var(--accent-orange), var(--accent-coral));
   color: #2b1118;
   font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   transition: background 160ms ease, transform 160ms ease;
 }
@@ -4358,7 +4358,7 @@ iframe {
 }
 
 .header-appointment {
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
 }
 
 @media (max-width: 1040px) {

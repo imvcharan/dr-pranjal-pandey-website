@@ -15,6 +15,10 @@ export function partitionRelatedEntries(
   };
 }
 
+export function resolvePublicFeaturedImage(databaseImage, importedImage) {
+  return databaseImage ?? importedImage;
+}
+
 export function getPublicationDateForSave(
   currentDate,
   currentPublishedAtUtc,

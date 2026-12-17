@@ -11,6 +11,7 @@ import {
   type EditorialEntry,
   type TreatmentEntry,
 } from "@/lib/editorial-content";
+import { resolvePublicFeaturedImage } from "@/lib/editorial-workflows.mjs";
 import { getMysqlPool, hasDatabaseConfiguration } from "@/lib/mysql";
 
 type EditorialRow = RowDataPacket & {
@@ -238,6 +239,19 @@ function mapImportedSummary(entry: EditorialEntry): EditorialSummary {
   return summary;
 }
 
+function mapPublicEditorialSummary(row: EditorialRow): EditorialSummary {
+  const summary = mapEditorialSummary(row);
+  if (summary.type !== "treatment") {
+    return summary;
+  }
+  const importedImage =
+    treatments.find((treatment) => treatment.slug === summary.slug)?.featuredImage ?? null;
+  const featuredImage = resolvePublicFeaturedImage(summary.featuredImage, importedImage);
+  return featuredImage === summary.featuredImage
+    ? summary
+    : { ...summary, featuredImage };
+}
+
 export async function listPublicEditorialEntries(): Promise<EditorialSummary[]> {
   if (!hasDatabaseConfiguration()) {
     return editorialEntries.map(mapImportedSummary);
@@ -255,7 +269,7 @@ export async function listPublicEditorialEntries(): Promise<EditorialSummary[]> 
       AND COALESCE(published_at_utc, CONCAT(published_on, ' 00:00:00')) <= UTC_TIMESTAMP()
     ORDER BY COALESCE(published_at_utc, CONCAT(published_on, ' 00:00:00')) DESC, title ASC`,
   );
-  return rows.map(mapEditorialSummary);
+  return rows.map(mapPublicEditorialSummary);
 }
 
 export async function listAdminEditorialEntries(

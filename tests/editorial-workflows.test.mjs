@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   getPublicationDateForSave,
   partitionRelatedEntries,
+  resolvePublicFeaturedImage,
 } from "../src/lib/editorial-workflows.mjs";
 
 test("related entries are split without duplicating sidebar items in the carousel", () => {
@@ -23,6 +24,17 @@ test("the carousel is omitted when fewer than two entries remain after the sideb
     assert.deepEqual(sidebarEntries, entries.slice(0, 3));
     assert.deepEqual(carouselEntries, []);
   }
+});
+
+test("public treatment cards use imported images when database records lack one", () => {
+  const importedImage = { src: "/images/site-content/treatment.png" };
+  assert.equal(resolvePublicFeaturedImage(null, importedImage), importedImage);
+});
+
+test("public treatment cards prefer a featured image stored in the database", () => {
+  const databaseImage = { src: "/images/site-content/database.png" };
+  const importedImage = { src: "/images/site-content/imported.png" };
+  assert.equal(resolvePublicFeaturedImage(databaseImage, importedImage), databaseImage);
 });
 
 test("saving an unchanged legacy timestamp preserves its publication date across timezones", () => {
