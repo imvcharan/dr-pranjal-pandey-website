@@ -51,6 +51,9 @@ interface EditorialEntryBase {
   id?: string;
   slug: string;
   title: string;
+  seoTitle?: string;
+  metaDescription?: string;
+  focusKeyword?: string;
   date: string;
   excerpt: string;
   publishedAtUtc?: string;
@@ -247,6 +250,13 @@ function parseEntry(
   const parsed: EditorialEntryBase = {
     slug: requireString(entry.slug, `${path}.slug`),
     title: requireString(entry.title, `${path}.title`),
+    ...(typeof entry.seoTitle === "string" ? { seoTitle: entry.seoTitle } : {}),
+    ...(typeof entry.metaDescription === "string"
+      ? { metaDescription: entry.metaDescription }
+      : {}),
+    ...(typeof entry.focusKeyword === "string"
+      ? { focusKeyword: entry.focusKeyword }
+      : {}),
     date: requireString(entry.date, `${path}.date`),
     excerpt: requireString(entry.excerpt, `${path}.excerpt`),
     featuredImage: parseEditorialImage(entry.featuredImage, `${path}.featuredImage`),

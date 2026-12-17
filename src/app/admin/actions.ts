@@ -23,6 +23,7 @@ import {
   type EditorialContentNode,
 } from "@/lib/editorial-content";
 import { findEditorialMedia, listEditorialMedia } from "@/lib/editorial-media";
+import { getPublicationDateForSave } from "@/lib/editorial-workflows.mjs";
 import { localDateTimeToUtc } from "@/lib/publication-time";
 
 export type LoginActionState = { error?: string };
@@ -72,6 +73,14 @@ function requiredField(formData: FormData, name: string, maxLength: number) {
     throw new EditorialInputError(`Enter ${name}; it must be 1 to ${maxLength} characters.`);
   }
   return value;
+}
+
+function optionalField(formData: FormData, name: string, maxLength: number) {
+  const value = String(formData.get(name) ?? "").trim();
+  if (value.length > maxLength) {
+    throw new EditorialInputError(`${name} must be no more than ${maxLength} characters.`);
+  }
+  return value || undefined;
 }
 
 class EditorialInputError extends Error {}
@@ -225,6 +234,9 @@ async function readEntry(formData: FormData) {
     type: typeValue,
     slug,
     title: requiredField(formData, "title", 255),
+    seoTitle: optionalField(formData, "seoTitle", 255),
+    metaDescription: optionalField(formData, "metaDescription", 320),
+    focusKeyword: optionalField(formData, "focusKeyword", 191),
     date,
     category: typeValue === "post" ? requiredField(formData, "category", 120) : null,
     excerpt: requiredField(formData, "excerpt", 5_000),
@@ -271,8 +283,17 @@ export async function saveEditorialEntryAction(
     if (!previous) {
       return { error: "This content was removed or is no longer available. Reload the library." };
     }
+    const savedEntry = {
+      ...entry,
+      date: getPublicationDateForSave(
+        previous.date,
+        previous.publishedAtUtc,
+        entry.date,
+        entry.publishedAtUtc,
+      ),
+    };
     try {
-      await updateEditorialEntry(id, entry, actor);
+      await updateEditorialEntry(id, savedEntry, actor);
     } catch (error) {
       if (isDuplicateSlugError(error)) {
         return { error: "That URL slug is already in use. Choose another slug." };
@@ -284,7 +305,7 @@ export async function saveEditorialEntryAction(
       throw error;
     }
     revalidateEditorialPages(previous.slug);
-    revalidateEditorialPages(entry.slug);
+    revalidateEditorialPages(savedEntry.slug);
     redirect("/admin?notice=saved");
   }
 

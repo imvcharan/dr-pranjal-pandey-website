@@ -2,12 +2,88 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 import type { EditorialContentNode } from "@/lib/editorial-content";
 
-function renderNode(node: EditorialContentNode, key: number): ReactNode {
+export type EditorialHeading = {
+  id: string;
+  title: string;
+  level: 2 | 3;
+};
+
+function getTextContent(node: EditorialContentNode): string {
+  if (node.type === "text") {
+    return node.text;
+  }
+  return node.children.map(getTextContent).join("");
+}
+
+function createHeadingId(title: string, count: number) {
+  const slug = title
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  const base = slug || "section";
+  return count === 1 ? base : `${base}-${count}`;
+}
+
+function normalizeInternalHref(href?: string) {
+  if (!href?.startsWith("/") || href.startsWith("//")) {
+    return href;
+  }
+  const url = new URL(href, "https://www.drpranjal.com");
+  if (url.pathname !== "/") {
+    url.pathname = url.pathname.replace(/\/+$/, "");
+  }
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
+export function getEditorialHeadings(nodes: EditorialContentNode[]) {
+  const headings: EditorialHeading[] = [];
+  const ids = new Map<EditorialContentNode, string>();
+  const counts = new Map<string, number>();
+
+  function visit(children: EditorialContentNode[]) {
+    for (const node of children) {
+      if (node.type !== "element") {
+        continue;
+      }
+
+      if (node.tag === "h2" || node.tag === "h3") {
+        const title = getTextContent(node).replace(/\s+/g, " ").trim();
+        if (title) {
+          const base = createHeadingId(title, 1);
+          const count = (counts.get(base) ?? 0) + 1;
+          counts.set(base, count);
+          const id = createHeadingId(title, count);
+          ids.set(node, id);
+          headings.push({
+            id,
+            title,
+            level: node.tag === "h2" ? 2 : 3,
+          });
+        }
+      }
+
+      visit(node.children);
+    }
+  }
+
+  visit(nodes);
+  return { headings, ids };
+}
+
+function renderNode(
+  node: EditorialContentNode,
+  key: number,
+  headingIds: Map<EditorialContentNode, string>,
+): ReactNode {
   if (node.type === "text") {
     return node.text;
   }
 
-  const children = node.children.map((child, index) => renderNode(child, index));
+  const children = node.children.map((child, index) =>
+    renderNode(child, index, headingIds),
+  );
   const attributes = node.attributes;
 
   switch (node.tag) {
@@ -15,7 +91,7 @@ function renderNode(node: EditorialContentNode, key: number): ReactNode {
       return (
         <a
           key={key}
-          href={attributes.href}
+          href={normalizeInternalHref(attributes.href)}
           target={attributes.target}
           rel={attributes.rel}
         >
@@ -35,9 +111,9 @@ function renderNode(node: EditorialContentNode, key: number): ReactNode {
     case "figcaption":
       return <figcaption key={key}>{children}</figcaption>;
     case "h2":
-      return <h2 key={key}>{children}</h2>;
+      return <h2 id={headingIds.get(node)} key={key}>{children}</h2>;
     case "h3":
-      return <h3 key={key}>{children}</h3>;
+      return <h3 id={headingIds.get(node)} key={key}>{children}</h3>;
     case "h4":
       return <h4 key={key}>{children}</h4>;
     case "h5":
@@ -120,12 +196,14 @@ function renderNode(node: EditorialContentNode, key: number): ReactNode {
 
 export function EditorialContent({
   nodes,
+  headingIds,
 }: {
   nodes: EditorialContentNode[];
+  headingIds: Map<EditorialContentNode, string>;
 }) {
   return (
     <div className="editorial-content">
-      {nodes.map((node, index) => renderNode(node, index))}
+      {nodes.map((node, index) => renderNode(node, index, headingIds))}
     </div>
   );
 }

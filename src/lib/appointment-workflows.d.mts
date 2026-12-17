@@ -1,0 +1,56 @@
+export type ConsultationMode = "IN_PERSON" | "ONLINE";
+export type AppointmentStatus =
+  | "PENDING"
+  | "CONTACTED"
+  | "CONFIRMED"
+  | "COMPLETED"
+  | "CANCELLED";
+
+export type AppointmentRequestInput = {
+  patientName: unknown;
+  phone: unknown;
+  email: unknown;
+  consultationMode: unknown;
+  preferredDate: unknown;
+  preferredTime: unknown;
+  consent: unknown;
+};
+
+export type NormalizedAppointmentRequest = {
+  patientName: string;
+  phone: string;
+  email: string | null;
+  consultationMode: ConsultationMode;
+  preferredDate: string;
+  preferredTime: string;
+};
+
+export type AppointmentUpdateInput = {
+  status: unknown;
+  consultationMode: unknown;
+  scheduledDate: unknown;
+  scheduledTime: unknown;
+};
+
+export type NormalizedAppointmentUpdate = {
+  status: AppointmentStatus;
+  consultationMode: ConsultationMode;
+  scheduledDate: string | null;
+  scheduledTime: string | null;
+};
+
+export class AppointmentInputError extends Error {}
+
+export function getClinicDate(now?: Date): string;
+export function normalizeAppointmentRequest(
+  input: AppointmentRequestInput,
+  now?: Date,
+): NormalizedAppointmentRequest;
+export function normalizeAppointmentUpdate(
+  input: AppointmentUpdateInput,
+  now?: Date,
+): NormalizedAppointmentUpdate;
+export function canChangeAppointmentStatus(
+  current: AppointmentStatus,
+  next: AppointmentStatus,
+): boolean;

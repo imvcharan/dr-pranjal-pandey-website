@@ -20,9 +20,13 @@ export function AdminNavigation({ showTeam }: { showTeam: boolean }) {
   const libraryActive =
     (pathname === "/admin" && hash === "#entry-list-heading") ||
     (pathname.startsWith("/admin/content/") && pathname !== "/admin/content/new");
+  const appointmentsActive = pathname.startsWith("/admin/appointments");
   return (
     <nav className={styles.navigation} aria-label="Admin navigation">
       <Link href="/admin" aria-current={overviewActive ? "page" : undefined}>Overview</Link>
+      <Link href="/admin/appointments" aria-current={appointmentsActive ? "page" : undefined}>
+        Appointments
+      </Link>
       <Link
         href="/admin#entry-list-heading"
         aria-current={libraryActive ? "page" : undefined}

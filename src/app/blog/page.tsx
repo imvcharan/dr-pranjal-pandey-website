@@ -2,21 +2,41 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { BreadcrumbJsonLd } from "@/components/breadcrumb-json-ld";
 import { EditorialCard } from "@/components/editorial-card";
+import { SiteLoading } from "@/components/site-loading";
 import { listPublicEditorialEntries } from "@/lib/editorial-data";
 
 const siteUrl = "https://www.drpranjal.com";
 
 export const metadata: Metadata = {
-  title: "Brain & Spine Health Blog",
+  title: "Brain & Spine Health Articles in Delhi",
   description:
     "Read neurosurgery, brain health and spine care articles from Dr. Pranjal Pandey.",
-  alternates: { canonical: "/blog/" },
+  alternates: { canonical: "/blog" },
   openGraph: {
     title: "Brain & Spine Health Blog",
     description:
       "Practical information about brain, spine and neurological health from Dr. Pranjal Pandey.",
-    url: `${siteUrl}/blog/`,
+    url: `${siteUrl}/blog`,
+    siteName: "Dr. Pranjal Pandey",
+    locale: "en_IN",
+    type: "website",
+    images: [
+      {
+        url: `${siteUrl}/images/site-content/best-migraine-doctor-in-delhi-ncr-dr--pranjal-pandey-8978121c33.jpeg`,
+        alt: "Neurological consultation for migraine care",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Brain & Spine Health Blog",
+    description:
+      "Practical information about brain, spine and neurological health from Dr. Pranjal Pandey.",
+    images: [
+      `${siteUrl}/images/site-content/best-migraine-doctor-in-delhi-ncr-dr--pranjal-pandey-8978121c33.jpeg`,
+    ],
   },
 };
 
@@ -30,7 +50,14 @@ function formatDate(date: string) {
 
 export default function BlogIndexPage() {
   return (
-    <Suspense fallback={<main className="container">Loading articles...</main>}>
+    <Suspense
+      fallback={
+        <SiteLoading
+          title="Brain & spine insights"
+          message="Getting the latest articles ready for you."
+        />
+      }
+    >
       <BlogIndexContent />
     </Suspense>
   );
@@ -44,6 +71,12 @@ async function BlogIndexContent() {
 
   return (
     <main className="editorial-listing-page">
+      <BreadcrumbJsonLd
+        items={[
+          { name: "Home", url: siteUrl },
+          { name: "Blog", url: `${siteUrl}/blog` },
+        ]}
+      />
       <section className="editorial-page-hero">
         <div className="container">
           <nav className="editorial-breadcrumb" aria-label="Breadcrumb">
@@ -73,7 +106,7 @@ async function BlogIndexContent() {
           <article className="editorial-featured-card">
             <Link
               className="editorial-featured-media"
-              href={`/${featuredPost.slug}/`}
+              href={`/${featuredPost.slug}`}
               aria-label={`Read ${featuredPost.title}`}
             >
               {featuredPost.featuredImage ? (
@@ -95,9 +128,9 @@ async function BlogIndexContent() {
                 <span>{"category" in featuredPost ? featuredPost.category : "Article"}</span>
                 <time dateTime={featuredPost.date}>{formatDate(featuredPost.date)}</time>
               </span>
-              <h2><Link href={`/${featuredPost.slug}/`}>{featuredPost.title}</Link></h2>
+              <h2><Link href={`/${featuredPost.slug}`}>{featuredPost.title}</Link></h2>
               <p>{featuredPost.excerpt}</p>
-              <Link className="editorial-card-link" href={`/${featuredPost.slug}/`}>
+              <Link className="editorial-card-link" href={`/${featuredPost.slug}`}>
                 Read the article <span aria-hidden="true">↗</span>
               </Link>
             </div>
@@ -117,7 +150,7 @@ async function BlogIndexContent() {
             {(featuredPost ? blogPosts.slice(1) : blogPosts).map((post) => (
               <EditorialCard
                 key={post.slug}
-                href={`/${post.slug}/`}
+                href={`/${post.slug}`}
                 title={post.title}
                 excerpt={post.excerpt}
                 image={post.featuredImage}

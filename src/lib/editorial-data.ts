@@ -18,6 +18,9 @@ type EditorialRow = RowDataPacket & {
   type: "POST" | "TREATMENT";
   slug: string;
   title: string;
+  seo_title: string | null;
+  meta_description: string | null;
+  focus_keyword: string | null;
   published_on: string;
   published_at_utc: string | null;
   publication_timezone: string;
@@ -83,6 +86,16 @@ function parseEditorialRevisionSnapshot(value: unknown): EditorialEntryInput {
     }
     return item;
   };
+  const optionalStringValue = (key: string, maxLength: number) => {
+    const item = snapshot[key];
+    if (item === undefined || item === null || item === "") {
+      return undefined;
+    }
+    if (typeof item !== "string" || item.length > maxLength) {
+      throw new Error(`Invalid editorial revision: ${key} is invalid.`);
+    }
+    return item;
+  };
   const slug = stringValue("slug", 191);
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
     throw new Error("Invalid editorial revision: slug is invalid.");
@@ -139,6 +152,9 @@ function parseEditorialRevisionSnapshot(value: unknown): EditorialEntryInput {
     type: snapshot.type,
     slug,
     title: stringValue("title", 255),
+    seoTitle: optionalStringValue("seoTitle", 255),
+    metaDescription: optionalStringValue("metaDescription", 320),
+    focusKeyword: optionalStringValue("focusKeyword", 191),
     date,
     publishedAtUtc: timestamp.replace("T", " ").replace(/Z$/, ""),
     publicationTimezone,
@@ -161,6 +177,9 @@ function mapEditorialRow(row: EditorialRow): EditorialEntry {
     id: row.id,
     slug: row.slug,
     title: row.title,
+    ...(row.seo_title ? { seoTitle: row.seo_title } : {}),
+    ...(row.meta_description ? { metaDescription: row.meta_description } : {}),
+    ...(row.focus_keyword ? { focusKeyword: row.focus_keyword } : {}),
     date: row.published_on.slice(0, 10),
     publishedAtUtc: row.published_at_utc ?? undefined,
     publicationTimezone: row.publication_timezone,
@@ -193,6 +212,9 @@ function mapEditorialSummary(row: EditorialRow): EditorialSummary {
     id: row.id,
     slug: row.slug,
     title: row.title,
+    ...(row.seo_title ? { seoTitle: row.seo_title } : {}),
+    ...(row.meta_description ? { metaDescription: row.meta_description } : {}),
+    ...(row.focus_keyword ? { focusKeyword: row.focus_keyword } : {}),
     date: row.published_on.slice(0, 10),
     publishedAtUtc: row.published_at_utc ?? undefined,
     publicationTimezone: row.publication_timezone,
@@ -223,7 +245,8 @@ export async function listPublicEditorialEntries(): Promise<EditorialSummary[]> 
 
   await io();
   const [rows] = await getMysqlPool().query<EditorialRow[]>(
-    `SELECT id, type, slug, title, DATE_FORMAT(published_on, '%Y-%m-%d') AS published_on,
+    `SELECT id, type, slug, title, seo_title, meta_description, focus_keyword,
+      DATE_FORMAT(published_on, '%Y-%m-%d') AS published_on,
       category, excerpt, featured_image, published,
       (published = TRUE AND COALESCE(published_at_utc, CONCAT(published_on, ' 00:00:00')) > UTC_TIMESTAMP()) AS scheduled,
       DATE_FORMAT(updated_at, '%Y-%m-%dT%H:%i:%sZ') AS updated_at
@@ -305,7 +328,8 @@ export async function listAdminEditorialEntries(
     values,
   );
   const [rows] = await pool.execute<EditorialRow[]>(
-    `SELECT id, type, slug, title, DATE_FORMAT(published_on, '%Y-%m-%d') AS published_on,
+    `SELECT id, type, slug, title, seo_title, meta_description, focus_keyword,
+      DATE_FORMAT(published_on, '%Y-%m-%d') AS published_on,
       DATE_FORMAT(published_at_utc, '%Y-%m-%dT%H:%i:%sZ') AS published_at_utc,
       publication_timezone, category, excerpt, featured_image, published,
       (published = TRUE AND COALESCE(published_at_utc, CONCAT(published_on, ' 00:00:00')) > UTC_TIMESTAMP()) AS scheduled,
@@ -337,7 +361,8 @@ export async function findPublishedEntryBySlug(
 
   await io();
   const [rows] = await getMysqlPool().execute<EditorialRow[]>(
-    `SELECT id, type, slug, title, DATE_FORMAT(published_on, '%Y-%m-%d') AS published_on,
+    `SELECT id, type, slug, title, seo_title, meta_description, focus_keyword,
+      DATE_FORMAT(published_on, '%Y-%m-%d') AS published_on,
       DATE_FORMAT(published_at_utc, '%Y-%m-%dT%H:%i:%sZ') AS published_at_utc,
       publication_timezone, category, excerpt, featured_image, content, published,
       DATE_FORMAT(updated_at, '%Y-%m-%dT%H:%i:%sZ') AS updated_at
@@ -353,7 +378,8 @@ export async function findPublishedEntryBySlug(
 export async function findEntryById(id: string): Promise<EditorialEntry | undefined> {
   await io();
   const [rows] = await getMysqlPool().execute<EditorialRow[]>(
-    `SELECT id, type, slug, title, DATE_FORMAT(published_on, '%Y-%m-%d') AS published_on,
+    `SELECT id, type, slug, title, seo_title, meta_description, focus_keyword,
+      DATE_FORMAT(published_on, '%Y-%m-%d') AS published_on,
       DATE_FORMAT(published_at_utc, '%Y-%m-%dT%H:%i:%sZ') AS published_at_utc,
       publication_timezone, category, excerpt, featured_image, content, published,
       DATE_FORMAT(updated_at, '%Y-%m-%dT%H:%i:%sZ') AS updated_at
@@ -367,6 +393,9 @@ export type EditorialEntryInput = {
   type: "post" | "treatment";
   slug: string;
   title: string;
+  seoTitle?: string;
+  metaDescription?: string;
+  focusKeyword?: string;
   date: string;
   publishedAtUtc: string;
   publicationTimezone: string;
@@ -384,6 +413,9 @@ function entrySnapshot(entry: EditorialEntry) {
     type: entry.type,
     slug: entry.slug,
     title: entry.title,
+    seoTitle: entry.seoTitle ?? null,
+    metaDescription: entry.metaDescription ?? null,
+    focusKeyword: entry.focusKeyword ?? null,
     date: entry.date,
     publishedAtUtc: (entry.publishedAtUtc ?? `${entry.date} 00:00:00`)
       .replace("T", " ")
@@ -401,7 +433,9 @@ async function recordRevision(
   connection: Awaited<ReturnType<ReturnType<typeof getMysqlPool>["getConnection"]>>,
   id: string,
   revisionType: "CREATE" | "UPDATE" | "PUBLISH" | "TRASH" | "RESTORE",
-  snapshot: ReturnType<typeof entrySnapshot>,
+  snapshot:
+    | EditorialEntryInput
+    | (ReturnType<typeof entrySnapshot> & { id?: string }),
   actorEmail: string,
 ) {
   await connection.execute(
@@ -489,7 +523,8 @@ async function currentEntryForUpdate(
   includeDeleted = false,
 ) {
   const [rows] = await connection.execute<EditorialRow[]>(
-    `SELECT id, type, slug, title, DATE_FORMAT(published_on, '%Y-%m-%d') AS published_on,
+    `SELECT id, type, slug, title, seo_title, meta_description, focus_keyword,
+      DATE_FORMAT(published_on, '%Y-%m-%d') AS published_on,
       DATE_FORMAT(published_at_utc, '%Y-%m-%d %H:%i:%s') AS published_at_utc,
       publication_timezone, category, excerpt, featured_image, content, published,
       DATE_FORMAT(updated_at, '%Y-%m-%dT%H:%i:%sZ') AS updated_at
@@ -506,14 +541,18 @@ export async function createEditorialEntry(entry: EditorialEntryInput, actor: Ed
     await connection.beginTransaction();
     await connection.execute(
       `INSERT INTO editorial_entries
-        (id, type, slug, title, published_on, published_at_utc, publication_timezone,
+        (id, type, slug, title, seo_title, meta_description, focus_keyword,
+          published_on, published_at_utc, publication_timezone,
           category, excerpt, featured_image, content, published)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
         entry.type === "post" ? "POST" : "TREATMENT",
         entry.slug,
         entry.title,
+        entry.seoTitle ?? null,
+        entry.metaDescription ?? null,
+        entry.focusKeyword ?? null,
         entry.date,
         entry.publishedAtUtc,
         entry.publicationTimezone,
@@ -555,13 +594,17 @@ export async function updateEditorialEntry(
     await recordRevision(connection, id, "UPDATE", entrySnapshot(previous), actor.email);
     await connection.execute(
       `UPDATE editorial_entries
-      SET type = ?, slug = ?, title = ?, published_on = ?, published_at_utc = ?,
-        publication_timezone = ?, category = ?, excerpt = ?, featured_image = ?, content = ?, published = ?
+      SET type = ?, slug = ?, title = ?, seo_title = ?, meta_description = ?, focus_keyword = ?,
+        published_on = ?, published_at_utc = ?, publication_timezone = ?, category = ?,
+        excerpt = ?, featured_image = ?, content = ?, published = ?
       WHERE id = ? AND deleted_at IS NULL`,
       [
         entry.type === "post" ? "POST" : "TREATMENT",
         entry.slug,
         entry.title,
+        entry.seoTitle ?? null,
+        entry.metaDescription ?? null,
+        entry.focusKeyword ?? null,
         entry.date,
         entry.publishedAtUtc,
         entry.publicationTimezone,
@@ -619,7 +662,8 @@ export async function setEditorialEntryPublished(
 export async function listDeletedEditorialEntries(): Promise<EditorialSummary[]> {
   await io();
   const [rows] = await getMysqlPool().query<EditorialRow[]>(
-    `SELECT id, type, slug, title, DATE_FORMAT(published_on, '%Y-%m-%d') AS published_on,
+    `SELECT id, type, slug, title, seo_title, meta_description, focus_keyword,
+      DATE_FORMAT(published_on, '%Y-%m-%d') AS published_on,
       DATE_FORMAT(published_at_utc, '%Y-%m-%dT%H:%i:%sZ') AS published_at_utc,
       publication_timezone, category, excerpt, featured_image, published,
       (published = TRUE AND COALESCE(published_at_utc, CONCAT(published_on, ' 00:00:00')) > UTC_TIMESTAMP()) AS scheduled,
@@ -745,13 +789,17 @@ export async function restoreEditorialRevision(
     await recordRevision(connection, id, "RESTORE", entrySnapshot(current), actor.email);
     await connection.execute(
       `UPDATE editorial_entries
-      SET type = ?, slug = ?, title = ?, published_on = ?, published_at_utc = ?,
-        publication_timezone = ?, category = ?, excerpt = ?, featured_image = ?, content = ?, published = ?
+      SET type = ?, slug = ?, title = ?, seo_title = ?, meta_description = ?, focus_keyword = ?,
+        published_on = ?, published_at_utc = ?, publication_timezone = ?, category = ?,
+        excerpt = ?, featured_image = ?, content = ?, published = ?
       WHERE id = ?`,
       [
         snapshot.type === "post" ? "POST" : "TREATMENT",
         snapshot.slug,
         snapshot.title,
+        snapshot.seoTitle ?? null,
+        snapshot.metaDescription ?? null,
+        snapshot.focusKeyword ?? null,
         snapshot.date,
         snapshot.publishedAtUtc,
         snapshot.publicationTimezone,

@@ -166,6 +166,42 @@ export function EditorialFormClient({
               Public URL: /your-slug/. Use lowercase letters, numbers and hyphens.
             </span>
           </label>
+          <label className={`${styles.field} ${styles.wideField}`}>
+            SEO title
+            <input
+              name="seoTitle"
+              defaultValue={entry?.seoTitle}
+              maxLength={255}
+              placeholder={title || "Leave blank to use the page title"}
+            />
+            <span className={styles.helpText}>
+              Optional search-result title. Keep it specific and readable; avoid repeating keywords.
+            </span>
+          </label>
+          <label className={styles.field}>
+            Meta description
+            <textarea
+              name="metaDescription"
+              defaultValue={entry?.metaDescription}
+              maxLength={320}
+              placeholder="Leave blank to use the article excerpt"
+            />
+            <span className={styles.helpText}>
+              Aim for a useful, page-specific summary of about 150-160 characters.
+            </span>
+          </label>
+          <label className={styles.field}>
+            Focus query
+            <input
+              name="focusKeyword"
+              defaultValue={entry?.focusKeyword}
+              maxLength={191}
+              placeholder="e.g. migraine specialist in Delhi"
+            />
+            <span className={styles.helpText}>
+              Editorial planning only; this is not emitted as a keywords meta tag.
+            </span>
+          </label>
           {contentType === "post" ? (
             <label className={styles.field}>
               Category
@@ -211,6 +247,10 @@ export function EditorialFormClient({
           />
           Publish at the selected date and time
         </label>
+        <p className={styles.helpText}>
+          A future time schedules automatic publishing. A past or current time
+          makes this content public when you save.
+        </p>
         <div className={styles.formActions}>
           <button className={styles.primaryButton} type="submit" disabled={pending}>
             {pending
@@ -218,7 +258,7 @@ export function EditorialFormClient({
               : entry
                 ? "Save changes"
                 : published
-                  ? "Save and publish"
+                  ? "Schedule / publish"
                   : "Save draft"}
           </button>
           <Link className={styles.secondaryButton} href="/admin">Cancel</Link>

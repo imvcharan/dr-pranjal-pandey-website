@@ -120,6 +120,12 @@ export type DatabaseHealth =
   | { status: "connected"; message: string };
 
 export function getDatabaseFailureMessage(error: unknown): string | undefined {
+  if (
+    error instanceof TypeError &&
+    /MYSQL_|DATABASE_URL|MySQL configuration/i.test(error.message)
+  ) {
+    return "MySQL configuration is incomplete or invalid.";
+  }
   const code = error && typeof error === "object" && "code" in error
     ? error.code
     : undefined;
@@ -168,10 +174,10 @@ export async function getDatabaseHealth(): Promise<DatabaseHealth> {
       AND table_name IN (
         'editorial_entries', 'schema_migrations', 'admin_login_attempts',
         'admin_users', 'editorial_revisions', 'admin_audit_log', 'editorial_media',
-        'editorial_seed_runs'
+        'editorial_seed_runs', 'appointments', 'appointment_request_limits'
       )`,
     );
-    if (rows.length !== 8) {
+    if (rows.length !== 10) {
       return { status: "schema-missing", message: "Database connected; setup is incomplete" };
     }
     const [migrationRows] = await pool.query<Array<RowDataPacket & { name: string }>>(
@@ -188,6 +194,9 @@ export async function getDatabaseHealth(): Promise<DatabaseHealth> {
       "007-admin-audit-log.sql",
       "008-editorial-media.sql",
       "009-editorial-seed-runs.sql",
+      "010-editorial-seo-fields.sql",
+      "011-appointment-management.sql",
+      "012-appointment-request-limits.sql",
     ];
     if (!requiredMigrations.every((name) => appliedMigrations.has(name))) {
       return { status: "schema-missing", message: "Database connected; setup is incomplete" };

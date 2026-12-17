@@ -24,25 +24,52 @@ export const metadata: Metadata = {
     siteName: "Dr. Pranjal Pandey",
     locale: "en_IN",
     type: "website",
+    images: [
+      {
+        url: "/images/hero-surgical-care-poster.jpg",
+        alt: "Dr. Pranjal Pandey - specialist brain and spine care in New Delhi",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Dr. Pranjal Pandey | Neurosurgeon in New Delhi",
+    description:
+      "Specialist brain and spine care in Saket, New Delhi. Contact Dr. Pranjal Pandey's clinic to ask about an appointment.",
+    images: ["/images/hero-surgical-care-poster.jpg"],
   },
 };
 
 const physicianJsonLd = {
   "@context": "https://schema.org",
-  "@type": "Physician",
-  name: "Dr. Pranjal Pandey",
-  url: siteUrl,
-  telephone: "+91-8800924351",
-  email: "info@drpranjal.com",
-  medicalSpecialty: "Neurosurgery",
-  address: {
-    "@type": "PostalAddress",
-    streetAddress: "J-203, Basement, Block J, Saket",
-    addressLocality: "New Delhi",
-    addressRegion: "Delhi",
-    postalCode: "110017",
-    addressCountry: "IN",
-  },
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${siteUrl}/#website`,
+      url: siteUrl,
+      name: "Dr. Pranjal Pandey",
+      inLanguage: "en-IN",
+      publisher: { "@id": `${siteUrl}/#physician` },
+    },
+    {
+      "@type": "Physician",
+      "@id": `${siteUrl}/#physician`,
+      name: "Dr. Pranjal Pandey",
+      url: siteUrl,
+      image: `${siteUrl}/images/dr-pranjal-pandey.png`,
+      telephone: "+91-8800924351",
+      email: "info@drpranjal.com",
+      medicalSpecialty: "https://schema.org/Neurosurgery",
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: "J-203, Basement, Block J, Saket",
+        addressLocality: "New Delhi",
+        addressRegion: "Delhi",
+        postalCode: "110017",
+        addressCountry: "IN",
+      },
+    },
+  ],
 };
 
 export default function RootLayout({
@@ -55,7 +82,9 @@ export default function RootLayout({
       <body>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(physicianJsonLd) }}
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(physicianJsonLd).replace(/</g, "\\u003c"),
+          }}
         />
         <SiteHeader />
         {children}

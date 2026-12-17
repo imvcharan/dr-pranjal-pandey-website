@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { CertificateCarousel } from "@/components/certificate-carousel";
 import { EditorialCard } from "@/components/editorial-card";
+import { SiteLoading } from "@/components/site-loading";
 import { listPublicEditorialEntries } from "@/lib/editorial-data";
 import {
   careAreas,
@@ -136,7 +137,14 @@ function CareIcon({ kind }: { kind: CareIconKind }) {
 
 export default function Home() {
   return (
-    <Suspense fallback={<main className="container">Loading the clinic site...</main>}>
+    <Suspense
+      fallback={
+        <SiteLoading
+          title="Preparing your clinic visit"
+          message="Fetching the latest clinic information."
+        />
+      }
+    >
       <HomeContent />
     </Suspense>
   );
@@ -180,10 +188,10 @@ async function HomeContent() {
               precision and patient wellbeing.
             </p>
             <div className="hero-actions">
-              <a className="button button-cyan" href="#contact">
+              <Link className="button button-cyan" href="/appointments">
                 <CalendarIcon />
                 Book a consultation
-              </a>
+              </Link>
               <a className="button button-hero-outline" href="#care">
                 <span className="play-icon" aria-hidden="true">▶</span>
                 Explore treatments
@@ -197,15 +205,22 @@ async function HomeContent() {
           <div className="hero-visual">
             <div className="neural-art" aria-hidden="true" />
             <div className="hero-portrait">
-              <Image
-                src="/images/dr-pranjal-pandey.png"
-                alt=""
-                fill
-                priority
-                sizes="(max-width: 760px) 45vw, 230px"
-                className="hero-doctor-photo"
-              />
-              <span className="portrait-label">Dr. Pranjal Pandey · Neurosurgeon</span>
+              <video
+                className="hero-doctor-video"
+                aria-hidden="true"
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="metadata"
+                poster="/images/hero-surgical-care-poster.jpg"
+              >
+                <source
+                  src="/videos/home-hero-surgical-care.mp4"
+                  type="video/mp4"
+                />
+              </video>
+              <span className="portrait-label">Neurosurgical Care · Brain &amp; Spine</span>
             </div>
             <span className="hero-art-label" aria-hidden="true">BRAIN · SPINE · NERVES</span>
           </div>
@@ -262,7 +277,7 @@ async function HomeContent() {
             {careAreas.map((area) => (
               <Link
                 className="care-card"
-                href={`/${area.slug}/`}
+                href={`/${area.slug}`}
                 key={area.title}
                 aria-label={`Read about ${area.title}`}
               >
@@ -277,7 +292,7 @@ async function HomeContent() {
               </Link>
             ))}
           </div>
-          <Link className="all-treatments-link" href="/treatments/">
+          <Link className="all-treatments-link" href="/treatments">
             Explore all {treatments.length} treatment guides <ArrowIcon />
           </Link>
         </div>
@@ -373,7 +388,7 @@ async function HomeContent() {
               <p className="section-eyebrow"><span /> Brain &amp; spine insights <span /></p>
               <h2 id="home-blog-title">Latest articles from the clinic</h2>
             </div>
-            <Link className="editorial-card-link" href="/blog/">
+            <Link className="editorial-card-link" href="/blog">
               Browse all articles <span aria-hidden="true">↗</span>
             </Link>
           </div>
@@ -381,7 +396,7 @@ async function HomeContent() {
             {blogPosts.slice(0, 3).map((post) => (
               <EditorialCard
                 key={post.slug}
-                href={`/${post.slug}/`}
+                href={`/${post.slug}`}
                 title={post.title}
                 excerpt={post.excerpt}
                 image={post.featuredImage}
@@ -490,9 +505,9 @@ async function HomeContent() {
             <h2 id="appointment-title">Schedule Your Consultation</h2>
           </div>
           <p>Get expert opinion and personalised care for your brain and spine concerns.</p>
-          <a className="button button-cyan" href={`tel:${contactDetails.phoneTel}`}>
+          <Link className="button button-cyan" href="/appointments">
             Book an appointment <ArrowIcon />
-          </a>
+          </Link>
         </div>
       </section>
     </main>

@@ -30,13 +30,22 @@ function NavigationLinks() {
 export function SiteHeader() {
   return (
     <header className="site-header">
+      <div className="header-topbar">
+        <div className="container header-topbar-inner">
+          <span className="header-topbar-note">SAKET · NEW DELHI</span>
+          <a href={`tel:${contactDetails.phoneTel}`}>
+            <span aria-hidden="true">↗</span>
+            Call {contactDetails.phoneDisplay}
+          </a>
+        </div>
+      </div>
       <div className="container header-main">
         <Link className="brand" href="/" aria-label="Dr. Pranjal Pandey — home">
           <Image
-            src="/images/drpranjal-logo-icon.png"
+            src="/images/dr-pranjal-pandey-logo.png"
             alt=""
-            width={516}
-            height={625}
+            width={495}
+            height={631}
             className="brand-mark"
             priority
           />
@@ -49,7 +58,7 @@ export function SiteHeader() {
         <nav className="desktop-nav" aria-label="Main navigation">
           <NavigationLinks />
         </nav>
-        <Link className="header-appointment" href="/#contact">
+        <Link className="header-appointment" href="/appointments">
           <span className="appointment-calendar" aria-hidden="true">▦</span>
           Book appointment
         </Link>
@@ -61,6 +70,9 @@ export function SiteHeader() {
           </summary>
           <nav aria-label="Mobile navigation">
             <NavigationLinks />
+            <Link className="mobile-call" href="/appointments">
+              Request an appointment
+            </Link>
             <a className="mobile-call" href={`tel:${contactDetails.phoneTel}`}>
               Call the clinic
             </a>

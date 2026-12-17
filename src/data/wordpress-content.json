@@ -16053,7 +16053,12 @@
       "title": "Neurocysticercosis Specialist Delhi",
       "date": "2025-09-08",
       "excerpt": "Dr. Pranjal Pandey Neurocysticercosis Specialist Delhi MBBS, MS (General Surgery), M.Ch. Neurosurgery. A neurosurgeon with over 10 Yrs. years of […]",
-      "featuredImage": null,
+      "featuredImage": {
+        "src": "/images/site-content/neurocysticercosis.png",
+        "alt": "Medical illustration of neurocysticercosis transmission, brain cyst stages, symptoms, imaging, and treatment",
+        "width": 768,
+        "height": 1024
+      },
       "content": [
         {
           "type": "element",
@@ -16279,7 +16284,12 @@
       "title": "Minimally Invasive Spine Surgery",
       "date": "2025-09-08",
       "excerpt": "Dr. Pranjal Pandey Minimally Invasive Spine Surgery Delhi MBBS, MS (General Surgery), M.Ch. Neurosurgery. A neurosurgeon with over 10 Yrs. […]",
-      "featuredImage": null,
+      "featuredImage": {
+        "src": "/images/site-content/minimally-invasive-spine-surgery.png",
+        "alt": "Medical illustration comparing open spine surgery with minimally invasive spinal procedures and their benefits",
+        "width": 768,
+        "height": 1024
+      },
       "content": [
         {
           "type": "element",
@@ -16505,7 +16515,12 @@
       "title": "Intradural Extramedullary Tumour Surgery Delhi",
       "date": "2025-09-08",
       "excerpt": "Dr. Pranjal Pandey Intradural Extramedullary Tumour Surgery Delhi MBBS, MS (General Surgery), M.Ch. Neurosurgery. A neurosurgeon with over 10 Yrs. […]",
-      "featuredImage": null,
+      "featuredImage": {
+        "src": "/images/site-content/intradural-extramedullary-tumour-surgery.png",
+        "alt": "Medical illustration of intradural extramedullary spinal tumour anatomy and microsurgical resection steps",
+        "width": 768,
+        "height": 1024
+      },
       "content": [
         {
           "type": "element",
@@ -16731,7 +16746,12 @@
       "title": "Atlanto-Axial Dislocation Specialist Delhi",
       "date": "2025-09-08",
       "excerpt": "Dr. Pranjal Pandey Atlanto-Axial Dislocation Specialist Delhi MBBS, MS (General Surgery), M.Ch. Neurosurgery. A neurosurgeon with over 10 Yrs. years […]",
-      "featuredImage": null,
+      "featuredImage": {
+        "src": "/images/site-content/atlanto-axial-dislocation.png",
+        "alt": "Medical illustration comparing normal C1-C2 anatomy with anterior atlanto-axial dislocation",
+        "width": 768,
+        "height": 1024
+      },
       "content": [
         {
           "type": "element",
@@ -16957,7 +16977,12 @@
       "title": "Cervical Spondylotic Myelopathy Treatment Delhi",
       "date": "2025-09-08",
       "excerpt": "Dr. Pranjal Pandey Cervical Spondylotic Myelopathy Treatment Delhi MBBS, MS (General Surgery), M.Ch. Neurosurgery. A neurosurgeon with over 10 Yrs. […]",
-      "featuredImage": null,
+      "featuredImage": {
+        "src": "/images/site-content/cervical-spondylotic-myelopathy.png",
+        "alt": "Medical illustration comparing a normal cervical spine with degenerative spinal canal narrowing and cord compression",
+        "width": 768,
+        "height": 1024
+      },
       "content": [
         {
           "type": "element",
@@ -17395,7 +17420,12 @@
       "title": "Spondylolisthesis",
       "date": "2025-09-08",
       "excerpt": "Dr. Pranjal Pandey Spondylolisthesis Surgery & Treatment Delhi MBBS, MS (General Surgery), M.Ch. Neurosurgery. A neurosurgeon with over 10 Yrs. […]",
-      "featuredImage": null,
+      "featuredImage": {
+        "src": "/images/site-content/spondylolisthesis.png",
+        "alt": "Medical illustration showing vertebral alignment, forward slippage, grading, symptoms, and treatment of spondylolisthesis",
+        "width": 768,
+        "height": 1024
+      },
       "content": [
         {
           "type": "element",
@@ -17895,7 +17925,12 @@
       "title": "Lumbar PIVD",
       "date": "2025-09-08",
       "excerpt": "Dr. Pranjal Pandey Lumbar PIVD Treatment in Delhi MBBS, MS (General Surgery), M.Ch. Neurosurgery. A neurosurgeon with over 10 Yrs. […]",
-      "featuredImage": null,
+      "featuredImage": {
+        "src": "/images/site-content/lumbar-pivd.png",
+        "alt": "Medical illustration comparing a normal lumbar disc with a herniated disc compressing lumbar nerve roots",
+        "width": 768,
+        "height": 1024
+      },
       "content": [
         {
           "type": "element",
@@ -18329,7 +18364,12 @@
       "title": "Sciatica",
       "date": "2025-09-08",
       "excerpt": "Dr. Pranjal Pandey Sciatica Treatment in Delhi MBBS, MS (General Surgery), M.Ch. Neurosurgery. A neurosurgeon with over 10 Yrs. years […]",
-      "featuredImage": null,
+      "featuredImage": {
+        "src": "/images/site-content/sciatica.png",
+        "alt": "Medical illustration of the sciatic nerve, common causes of sciatica, symptoms, diagnosis, and management",
+        "width": 768,
+        "height": 1024
+      },
       "content": [
         {
           "type": "text",
@@ -18822,7 +18862,12 @@
       "title": "Endoscopic Brain Surgery",
       "date": "2025-09-08",
       "excerpt": "Dr. Pranjal Pandey Endoscopic Brain Surgery MBBS, MS (General Surgery), M.Ch. Neurosurgery. A neurosurgeon with over 10 Yrs. years of […]",
-      "featuredImage": null,
+      "featuredImage": {
+        "src": "/images/site-content/endoscopic-brain-surgery.png",
+        "alt": "Illustration of endoscopic brain surgery showing endonasal and ventricular approaches, instruments, and key clinical advantages",
+        "width": 768,
+        "height": 1024
+      },
       "content": [
         {
           "type": "text",
@@ -19234,7 +19279,12 @@
       "title": "Chronic Subdural Hematoma Treatment",
       "date": "2025-09-08",
       "excerpt": "Dr. Pranjal Pandey Chronic Subdural Hematoma Treatment in Delhi MBBS, MS (General Surgery), M.Ch. Neurosurgery. A neurosurgeon with over 10 […]",
-      "featuredImage": null,
+      "featuredImage": {
+        "src": "/images/site-content/chronic-subdural-hematoma.png",
+        "alt": "Medical illustration comparing normal brain and meninges with a chronic subdural hematoma and mass effect",
+        "width": 768,
+        "height": 1024
+      },
       "content": [
         {
           "type": "text",

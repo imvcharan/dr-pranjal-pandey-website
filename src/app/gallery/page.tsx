@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { galleryImages } from "@/lib/editorial-content";
+import { BreadcrumbJsonLd } from "@/components/breadcrumb-json-ld";
 
 const galleryCaptions = [
   "Consultation and examination room",
@@ -18,18 +19,40 @@ export const metadata: Metadata = {
   title: "Clinic & Surgery Gallery",
   description:
     "View local photographs of the NeuroMind TMS Centre and neurosurgical care.",
-  alternates: { canonical: "/gallery/" },
+  alternates: { canonical: "/gallery" },
   openGraph: {
     title: "Clinic & Surgery Gallery",
     description:
       "Photographs of the NeuroMind TMS Centre and neurosurgical care.",
-    url: `${siteUrl}/gallery/`,
+    url: `${siteUrl}/gallery`,
+    siteName: "Dr. Pranjal Pandey",
+    locale: "en_IN",
+    type: "website",
+    images: [
+      {
+        url: `${siteUrl}/images/site-content/neuromind-tms-001e-89b445d597.jpg`,
+        alt: "Inside the NeuroMind TMS Centre",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Clinic & Surgery Gallery",
+    description:
+      "Photographs of the NeuroMind TMS Centre and neurosurgical care.",
+    images: [`${siteUrl}/images/site-content/neuromind-tms-001e-89b445d597.jpg`],
   },
 };
 
 export default function GalleryPage() {
   return (
     <main className="editorial-listing-page">
+      <BreadcrumbJsonLd
+        items={[
+          { name: "Home", url: siteUrl },
+          { name: "Gallery", url: `${siteUrl}/gallery` },
+        ]}
+      />
       <section className="editorial-page-hero">
         <div className="container">
           <nav className="editorial-breadcrumb" aria-label="Breadcrumb">

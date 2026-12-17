@@ -46,10 +46,10 @@ export function SiteFooter() {
         <div className="footer-brand-column">
           <Link className="footer-brand" href="/" aria-label="Dr. Pranjal Pandey — home">
             <Image
-              src="/images/drpranjal-logo-icon.png"
+              src="/images/dr-pranjal-pandey-logo.png"
               alt=""
-              width={516}
-              height={625}
+              width={495}
+              height={631}
               className="footer-brand-mark"
             />
             <span>
@@ -93,9 +93,9 @@ export function SiteFooter() {
         </div>
         <div className="footer-appointment">
           <p>Ready to discuss your next step?</p>
-          <a className="button button-cyan" href={`tel:${contactDetails.phoneTel}`}>
+          <Link className="button button-cyan" href="/appointments">
             Book appointment <span aria-hidden="true">↗</span>
-          </a>
+          </Link>
         </div>
       </div>
       <div className="container footer-bottom">

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import type { Metadata } from "next";
 import { logoutAction } from "@/app/admin/actions";
 import { AdminNavigation } from "@/app/admin/admin-navigation";
 import { getCurrentAdmin } from "@/lib/admin-auth";
@@ -7,6 +8,13 @@ import { getDatabaseHealth } from "@/lib/mysql";
 import styles from "./admin.module.scss";
 
 export const instant = false;
+
+export const metadata: Metadata = {
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
@@ -16,10 +24,10 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
           <span className={styles.brandMark}>N</span>
           <span>
             <strong>NeuroMind</strong>
-            <small>CONTENT STUDIO</small>
+            <small>CLINIC WORKSPACE</small>
           </span>
         </Link>
-        <div className={styles.workspaceLabel}>CONTENT OPERATIONS</div>
+        <div className={styles.workspaceLabel}>CLINIC OPERATIONS</div>
         <Suspense fallback={<nav className={styles.navigation} aria-label="Admin navigation" />}>
           <AdminNavigationServer />
         </Suspense>

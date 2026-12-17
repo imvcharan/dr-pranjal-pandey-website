@@ -13,7 +13,7 @@ Open [http://localhost:3000](http://localhost:3000). Run `npm run lint` and `npm
 
 ## Local superadmin and MySQL
 
-The editorial dashboard is available at [http://localhost:3000/admin](http://localhost:3000/admin). It uses a single superadmin identity from server-only environment variables and a local MySQL database.
+The admin workspace is available at [http://localhost:3000/admin](http://localhost:3000/admin). It manages editorial content and clinic appointment requests using a superadmin identity from server-only environment variables and a local MySQL database.
 
 1. Copy `.env.example` to `.env.local`.
 2. Set the MySQL connection fields (`MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, and `MYSQL_PASSWORD`) along with `SUPERADMIN_EMAIL` and a unique `SUPERADMIN_PASSWORD`. For local Docker, use the example values in `.env.example`. Generate an `ADMIN_SESSION_SECRET` of at least 32 characters (PowerShell):
@@ -30,12 +30,15 @@ The editorial dashboard is available at [http://localhost:3000/admin](http://loc
 
 The public site reads published entries from MySQL when the `MYSQL_*` connection fields are set; without them, the existing imported JSON remains the public fallback. Existing deployments may continue using `DATABASE_URL` until they migrate to separate fields. Never commit `.env.local` or production credentials.
 
+Patients can request an in-person or online appointment at `/appointments`. Requests are not confirmed until clinic staff contact the patient. Staff review, schedule, reschedule, complete, or cancel requests in `/admin/appointments`; no email provider is configured, so contact and confirmation are handled by phone. Appointment requests intentionally do not collect symptoms or medical records.
+
 ### Production deployment
 
 - Replace all local-only database and superadmin credentials. Keep `ADMIN_SESSION_SECRET` random and at least 32 characters; changing `SUPERADMIN_PASSWORD` invalidates existing sessions.
 - The production build applies migrations and performs a one-time starter-content bootstrap. Set `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, and `MYSQL_PASSWORD` from Hostinger's database connection flow; separating credentials avoids URL-encoding passwords. `DATABASE_URL` is still accepted as a compatibility fallback. The seed marker prevents later builds from re-adding deleted starter entries; `npm run db:seed -- --force` explicitly adds any missing starter entries. Back up the database before deploying schema changes.
 - Remote MySQL connections require verified TLS. Configure a trusted CA if your provider does not use a system-trusted certificate.
 - The login limiter keys attempts by client IP using `x-real-ip` or the first `x-forwarded-for` address. Put the app behind a trusted reverse proxy that overwrites these headers; do not allow clients to supply the trusted IP headers directly.
+- Appointment requests are rate-limited per hashed client address. Apply migrations `011-appointment-management.sql` and `012-appointment-request-limits.sql` before deployment; `npm run db:setup` applies them automatically.
 - Keep the dashboard behind HTTPS and restrict access at the network or identity-provider layer where possible. Failed-login counters are stored as keyed hashes and expire after one day.
 - New entries are drafts by default. Scheduled entries become visible at the selected date and time in the chosen timezone.
 
@@ -45,7 +48,9 @@ The public site reads published entries from MySQL when the `MYSQL_*` connection
 src/
   app/
     globals.css       Design tokens and responsive styles
-    icon.svg          Existing browser tab icon
+    favicon.ico       Multi-size browser and search-result favicon
+    icon.png          Warm logo mark for browser and search-result icons
+    apple-icon.png    Home-screen icon for Apple devices
     layout.tsx        Global metadata, structured data, header and footer
     page.tsx          Homepage
     blog/             Article archive
@@ -53,7 +58,9 @@ src/
     gallery/          Local clinic and care photographs
     [slug]/           Imported article and treatment detail routes
     sitemap.ts        Sitemap for all public content routes
+    robots.ts         Public crawl rules and sitemap location
   components/
+    breadcrumb-json-ld.tsx Structured data for visible breadcrumbs
     site-header.tsx   Responsive primary navigation and appointment CTA
     site-footer.tsx   Clinic contact details and secondary navigation
     editorial-card.tsx Reusable locally imaged article/treatment card
@@ -66,9 +73,9 @@ scripts/
 src/data/
   wordpress-content.json Locally stored imported articles and treatment guides
 public/
-  brand-mark.svg      Previous mark retained as an unused asset
+  brand-mark.svg      Warm brand mark illustration
   images/
-    drpranjal-logo-icon.png Supplied logo image used in the header and footer
+    dr-pranjal-pandey-logo.png Supplied logo image used in the header and footer
     dr-pranjal-pandey.png
     neural-network.svg Original decorative brain/spine artwork
     hero-surgical-care-poster.jpg Poster frame for the hero background video
@@ -79,7 +86,7 @@ public/
     hero-surgical-care.mp4 Optimized silent hero background video
 ```
 
-The visual system follows a dark navy and cyan medical-science theme with light blue treatment cards and serif display headings. Imported article, treatment and gallery images are stored under `public/images/site-content/`; rendered content references local paths rather than remote WordPress image URLs. To refresh the import, run `python scripts/import-wordpress-content.py` from the workspace root.
+The visual system pairs a dark plum and warm coral-orange brand palette with cream surfaces and serif display headings. Imported article, treatment and gallery images are stored under `public/images/site-content/`; rendered content references local paths rather than remote WordPress image URLs. To refresh the import, run `python scripts/import-wordpress-content.py` from the workspace root.
 
 ## Existing site hierarchy reviewed
 
@@ -99,8 +106,11 @@ The homepage introduces care areas, expertise, doctor credentials, educational v
 
 - Keep current high-value page and article slugs wherever possible. Before launch, map every indexed URL and add permanent redirects for URLs that must change.
 - Transfer existing title/description metadata, canonical URLs, media alt text and article content; then publish an updated sitemap and robots rules.
+- Editorial entries support an optional SEO title, meta description and focus query in the admin editor. Blank SEO fields fall back to the entry title and excerpt; focus queries are for editorial planning and are not emitted as a `keywords` meta tag. Migration `010-editorial-seo-fields.sql` is applied by `npm run db:setup`.
+- Submit `/sitemap.xml` in Search Console after deployment and use Search Console query/impression data to validate keyword targets. Google autocomplete suggests query phrasing but does not provide search-volume estimates.
+- Public pages use canonical URLs without trailing slashes to match the Next.js routing configuration. The admin dashboard is `noindex, nofollow` and excluded from crawling.
 - The legacy site gives conflicting experience figures (10+ and 15+ years), so the redesign does not publish a year count until the clinic confirms it.
 - The homepage canonical URL and Physician JSON-LD use `https://www.drpranjal.com`; review these values before deploying to a different domain.
-- The `/admin` editorial dashboard uses a single environment-configured superadmin and MySQL. Start with the local setup above; review access controls, database credentials and rate limiting before exposing the admin route publicly.
+- The `/admin` workspace uses a single environment-configured superadmin and MySQL for editorial and appointment management. Start with the local setup above; review access controls, database credentials and rate limiting before exposing the admin route publicly.
 
 Medical content and claims should be reviewed by the practice before publication.

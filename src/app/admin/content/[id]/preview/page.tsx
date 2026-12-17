@@ -1,7 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { EditorialContent } from "@/components/editorial-content";
+import {
+  EditorialContent,
+  getEditorialHeadings,
+} from "@/components/editorial-content";
 import { requireEditor } from "@/lib/admin-auth";
 import { findEntryById } from "@/lib/editorial-data";
 import styles from "@/app/admin/admin.module.scss";
@@ -17,6 +20,8 @@ export default async function EditorialPreviewPage({
   if (!entry) {
     notFound();
   }
+  const editorialHeadings = getEditorialHeadings(entry.content);
+
   return (
     <main className={styles.previewPage}>
       <div className={styles.previewToolbar}>
@@ -35,7 +40,10 @@ export default async function EditorialPreviewPage({
             height={entry.featuredImage.height}
           />
         ) : null}
-        <EditorialContent nodes={entry.content} />
+        <EditorialContent
+          nodes={entry.content}
+          headingIds={editorialHeadings.ids}
+        />
       </article>
     </main>
   );
