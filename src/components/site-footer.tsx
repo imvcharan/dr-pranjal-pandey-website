@@ -4,11 +4,11 @@ import { contactDetails } from "@/lib/site-content";
 
 const footerLinks = [
   { label: "Home", href: "/" },
-  { label: "About", href: "/#doctor" },
+  { label: "About", href: "/about" },
   { label: "Treatments", href: "/treatments/" },
   { label: "Blog", href: "/blog/" },
   { label: "Gallery", href: "/gallery/" },
-  { label: "Expertise", href: "/#expertise" },
+  { label: "Expertise", href: "/about#expertise" },
 ];
 
 type ContactIconKind = "location" | "email" | "phone";
@@ -71,21 +71,18 @@ export function SiteFooter() {
             <div className="footer-contact-item">
               <span className="footer-contact-icon"><ContactIcon kind="location" /></span>
               <span className="footer-contact-copy">
-                <small>Visit the clinic</small>
                 <address>{contactDetails.address}</address>
               </span>
             </div>
             <div className="footer-contact-item">
               <span className="footer-contact-icon"><ContactIcon kind="email" /></span>
               <span className="footer-contact-copy">
-                <small>Email</small>
                 <a href={`mailto:${contactDetails.email}`}>{contactDetails.email}</a>
               </span>
             </div>
             <div className="footer-contact-item">
               <span className="footer-contact-icon"><ContactIcon kind="phone" /></span>
               <span className="footer-contact-copy">
-                <small>Call</small>
                 <a href={`tel:${contactDetails.phoneTel}`}>{contactDetails.phoneDisplay}</a>
               </span>
             </div>

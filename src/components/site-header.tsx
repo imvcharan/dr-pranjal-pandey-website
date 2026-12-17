@@ -1,31 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
+import { SiteNavigationLinks } from "@/components/site-navigation";
 import { contactDetails } from "@/lib/site-content";
-
-const navigation = [
-  { label: "Home", href: "/" },
-  { label: "Treatments", href: "/treatments/" },
-  { label: "Blog", href: "/blog/" },
-  { label: "Gallery", href: "/gallery/" },
-  { label: "About", href: "/#doctor" },
-  { label: "Contact", href: "/#contact" },
-];
-
-function NavigationLinks() {
-  return (
-    <>
-      {navigation.map((item, index) => (
-        <Link
-          href={item.href}
-          key={item.label}
-          className={index === 0 ? "active" : undefined}
-        >
-          {item.label}
-        </Link>
-      ))}
-    </>
-  );
-}
 
 export function SiteHeader() {
   return (
@@ -56,7 +32,7 @@ export function SiteHeader() {
         </Link>
 
         <nav className="desktop-nav" aria-label="Main navigation">
-          <NavigationLinks />
+          <SiteNavigationLinks />
         </nav>
         <Link className="header-appointment" href="/appointments">
           <span className="appointment-calendar" aria-hidden="true">▦</span>
@@ -69,7 +45,7 @@ export function SiteHeader() {
             <span />
           </summary>
           <nav aria-label="Mobile navigation">
-            <NavigationLinks />
+            <SiteNavigationLinks />
             <Link className="mobile-call" href="/appointments">
               Request an appointment
             </Link>

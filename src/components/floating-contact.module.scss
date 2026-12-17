@@ -1,0 +1,91 @@
+.rail {
+  position: fixed;
+  z-index: 80;
+  top: 50%;
+  right: max(14px, env(safe-area-inset-right));
+  display: grid;
+  gap: 12px;
+  transform: translateY(-50%);
+}
+
+.action {
+  position: relative;
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border: 2px solid rgba(255, 255, 255, 0.94);
+  border-radius: 50%;
+  color: #fff;
+  box-shadow: 0 7px 22px rgba(29, 13, 19, 0.22);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.action:hover,
+.action:focus-visible {
+  transform: translateX(-3px);
+  box-shadow: 0 10px 26px rgba(29, 13, 19, 0.3);
+}
+
+.action svg {
+  width: 24px;
+  height: 24px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.call {
+  background: #8d263c;
+}
+
+.whatsapp {
+  background: #168a4a;
+}
+
+.label {
+  position: absolute;
+  right: calc(100% + 10px);
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: var(--navy-deep);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(4px);
+  transition: opacity 140ms ease, transform 140ms ease;
+  white-space: nowrap;
+}
+
+.action:hover .label,
+.action:focus-visible .label {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+@media (max-width: 600px) {
+  .rail {
+    right: max(9px, env(safe-area-inset-right));
+    gap: 9px;
+  }
+
+  .action {
+    width: 46px;
+    height: 46px;
+  }
+
+  .action svg {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .action,
+  .label {
+    transition: none;
+  }
+}

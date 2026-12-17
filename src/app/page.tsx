@@ -324,9 +324,9 @@ async function HomeContent() {
               His areas of interest include minimally invasive cranial and
               spinal procedures.
             </p>
-            <a className="button button-outline-dark" href="#contact">
+            <Link className="button button-outline-dark" href="/about">
               Know more about Dr. Pranjal <ArrowIcon />
-            </a>
+            </Link>
           </div>
           <div className="doctor-watermark" aria-hidden="true">
             <ExpertiseIcon kind="brain" />
