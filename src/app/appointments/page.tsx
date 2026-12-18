@@ -16,7 +16,7 @@ export default function AppointmentsPage() {
       <div className={styles.container}>
         <header className={styles.heading}>
           <p className={styles.eyebrow}>Clinic appointment request</p>
-          <h1>Plan a conversation with the clinic.</h1>
+          <h1>Plan a conversation with the clinic</h1>
           <p>
             Share a preferred time and how you would like to consult. The clinic
             will call to confirm availability before your appointment is booked.

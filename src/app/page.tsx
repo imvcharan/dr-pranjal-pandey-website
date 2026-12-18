@@ -5,6 +5,7 @@ import { CertificateCarousel } from "@/components/certificate-carousel";
 import { EditorialCard } from "@/components/editorial-card";
 import { SiteLoading } from "@/components/site-loading";
 import { listPublicEditorialEntries } from "@/lib/editorial-data";
+import { stripFullStopsFromHeading } from "@/lib/heading-text";
 import {
   careAreas,
   contactDetails,
@@ -180,8 +181,8 @@ async function HomeContent() {
             <h1 id="hero-title">
               Advanced
               <br />
-              Brain &amp; Spine Care.
-              <span>Guided by Expertise.</span>
+              Brain &amp; Spine Care
+              <span>Guided by Expertise</span>
             </h1>
             <p className="hero-description">
               Personalised neurosurgical care with a focus on clarity,
@@ -248,7 +249,7 @@ async function HomeContent() {
         <div className="container">
           <div className="credentials-heading">
             <p className="section-eyebrow"><span /> Training &amp; recognition <span /></p>
-            <h2 id="credentials-title">Academic foundations. Specialist training.</h2>
+            <h2 id="credentials-title">Accreditations - Competencies</h2>
             <p>
               Qualifications and recognition listed in Dr. Pandey&apos;s
               professional profile.
@@ -259,7 +260,7 @@ async function HomeContent() {
               <article className="credential-card" key={credential.label}>
                 <span className="credential-index">0{index + 1}</span>
                 <strong>{credential.label}</strong>
-                <h3>{credential.detail}</h3>
+                <h3>{stripFullStopsFromHeading(credential.detail)}</h3>
                 <p>{credential.note}</p>
               </article>
             ))}
@@ -312,7 +313,7 @@ async function HomeContent() {
           </div>
           <div className="doctor-copy">
             <p className="section-eyebrow"><span /> About <span /></p>
-            <h2 id="doctor-title">Meet Dr. Pranjal Pandey</h2>
+            <h2 id="doctor-title">Meet Dr Pranjal Pandey</h2>
             <p>
               Dr. Pranjal Pandey is a neurosurgeon with experience in the
               diagnosis and surgical care of complex brain, spine and
@@ -339,7 +340,7 @@ async function HomeContent() {
           <div className="media-section-heading">
             <div>
               <p className="section-eyebrow"><span /> Learn from the specialist <span /></p>
-              <h2 id="videos-title">Expert guidance, in your pocket.</h2>
+              <h2 id="videos-title">Expert guidance, in your pocket</h2>
               <p>Clear, practical videos about common brain and spine concerns.</p>
             </div>
             <a
@@ -413,7 +414,7 @@ async function HomeContent() {
           <div className="media-section-heading certificates-heading">
             <div>
               <p className="section-eyebrow"><span /> Achievements &amp; certificates <span /></p>
-              <h2 id="achievements-title">The milestones behind the practice.</h2>
+              <h2 id="achievements-title">Achievements - Certificate of Recognition</h2>
               <p>A selection of certificates and recognition featured on Dr. Pandey&apos;s current website.</p>
             </div>
           </div>
@@ -425,14 +426,14 @@ async function HomeContent() {
         <div className="container">
           <div className="consultation-heading">
             <p className="section-eyebrow"><span /> Your visit <span /></p>
-            <h2 id="consultation-title">A clear path to your consultation.</h2>
+            <h2 id="consultation-title">A clear path to your consultation</h2>
             <p>Three simple ways to prepare for a conversation with the clinic.</p>
           </div>
           <div className="consultation-steps">
             {consultationSteps.map((step, index) => (
               <article className="consultation-step" key={step.title}>
                 <span className="step-number">0{index + 1}</span>
-                <h3>{step.title}</h3>
+                <h3>{stripFullStopsFromHeading(step.title)}</h3>
                 <p>{step.description}</p>
               </article>
             ))}
@@ -471,7 +472,7 @@ async function HomeContent() {
         <div className="container clinic-panel">
           <div className="clinic-copy">
             <p className="section-eyebrow"><span /> Find us <span /></p>
-            <h2 id="clinic-title">Visit the clinic in Saket.</h2>
+            <h2 id="clinic-title">Visit the clinic in Saket</h2>
             <p className="clinic-name">Neuro Mind TMS Center</p>
             <address>{contactDetails.address}</address>
             <div className="clinic-actions">

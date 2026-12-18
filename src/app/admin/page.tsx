@@ -106,7 +106,7 @@ export default async function AdminDashboardPage({
             <span className={styles.liveIndicator} />
             Editorial workspace
           </div>
-          <h1>Your content, in control.</h1>
+          <h1>Your content, in control</h1>
           <p className={styles.subheading}>
             A clear view of your articles, treatment guides, and publishing pipeline.
           </p>

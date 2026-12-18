@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { BreadcrumbJsonLd } from "@/components/breadcrumb-json-ld";
+import { stripFullStopsFromHeading } from "@/lib/heading-text";
 import {
   careAreas,
   contactDetails,
@@ -63,7 +64,7 @@ export default function AboutPage() {
           <div className={styles.heroGrid}>
             <div className={styles.heroCopy}>
               <p className={styles.eyebrow}>Neurosurgery · Saket, New Delhi</p>
-              <h1 id="about-title">About Dr. Pranjal Pandey</h1>
+              <h1 id="about-title">About Dr Pranjal Pandey</h1>
               <p className={styles.lead}>
                 Neurosurgical care for brain, spine and nerve conditions, guided
                 by clear communication and considered clinical decisions.
@@ -126,7 +127,7 @@ export default function AboutPage() {
             {credentials.map((credential) => (
               <article className={styles.credentialCard} key={credential.label}>
                 <span>{credential.label}</span>
-                <h3>{credential.detail}</h3>
+                <h3>{stripFullStopsFromHeading(credential.detail)}</h3>
                 <p>{credential.note}</p>
               </article>
             ))}
@@ -210,7 +211,7 @@ export default function AboutPage() {
                 <span className={styles.stepNumber}>
                   {String(index + 1).padStart(2, "0")}
                 </span>
-                <h3>{step.title}</h3>
+                <h3>{stripFullStopsFromHeading(step.title)}</h3>
                 <p>{step.description}</p>
               </article>
             ))}

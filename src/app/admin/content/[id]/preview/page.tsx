@@ -7,6 +7,7 @@ import {
 } from "@/components/editorial-content";
 import { requireEditor } from "@/lib/admin-auth";
 import { findEntryById } from "@/lib/editorial-data";
+import { stripFullStopsFromHeading } from "@/lib/heading-text";
 import styles from "@/app/admin/admin.module.scss";
 
 export const instant = false;
@@ -30,7 +31,7 @@ export default async function EditorialPreviewPage({
       </div>
       <article className={styles.previewArticle}>
         <p className={styles.eyebrow}>{entry.type === "post" ? "Article" : "Treatment guide"}</p>
-        <h1>{entry.title}</h1>
+        <h1>{stripFullStopsFromHeading(entry.title)}</h1>
         <p className={styles.previewExcerpt}>{entry.excerpt}</p>
         {entry.featuredImage ? (
           <Image

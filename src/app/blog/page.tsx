@@ -6,6 +6,7 @@ import { BreadcrumbJsonLd } from "@/components/breadcrumb-json-ld";
 import { EditorialCard } from "@/components/editorial-card";
 import { SiteLoading } from "@/components/site-loading";
 import { listPublicEditorialEntries } from "@/lib/editorial-data";
+import { stripFullStopsFromHeading } from "@/lib/heading-text";
 
 const siteUrl = "https://www.drpranjal.com";
 
@@ -128,7 +129,7 @@ async function BlogIndexContent() {
                 <span>{"category" in featuredPost ? featuredPost.category : "Article"}</span>
                 <time dateTime={featuredPost.date}>{formatDate(featuredPost.date)}</time>
               </span>
-              <h2><Link href={`/${featuredPost.slug}`}>{featuredPost.title}</Link></h2>
+              <h2><Link href={`/${featuredPost.slug}`}>{stripFullStopsFromHeading(featuredPost.title)}</Link></h2>
               <p>{featuredPost.excerpt}</p>
               <Link className="editorial-card-link" href={`/${featuredPost.slug}`}>
                 Read the article <span aria-hidden="true">↗</span>

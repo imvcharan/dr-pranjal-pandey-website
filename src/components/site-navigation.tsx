@@ -10,7 +10,7 @@ const navigation = [
   { label: "Blog", href: "/blog/" },
   { label: "Gallery", href: "/gallery/" },
   { label: "About", href: "/about" },
-  { label: "Contact", href: "/#contact" },
+  { label: "Contact", href: "/appointments" },
 ];
 
 function NavigationLinkList({ pathname }: { pathname: string | null }) {

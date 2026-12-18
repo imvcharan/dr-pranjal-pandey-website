@@ -20,6 +20,7 @@ import {
 } from "@/lib/editorial-data";
 import { partitionRelatedEntries } from "@/lib/editorial-workflows.mjs";
 import { contactDetails } from "@/lib/site-content";
+import { stripFullStopsFromHeading } from "@/lib/heading-text";
 
 const siteUrl = "https://www.drpranjal.com";
 
@@ -354,7 +355,7 @@ async function EditorialDetailContent({ params }: EditorialPageProps) {
           <p className="section-eyebrow">
             <span /> {blogPost ? "Neurosurgery insights" : "Treatment guide"} <span />
           </p>
-          <h1>{entry.title}</h1>
+          <h1>{stripFullStopsFromHeading(entry.title)}</h1>
           <p className="editorial-detail-excerpt">{entry.excerpt}</p>
           <div className="editorial-byline">
             <span>Dr. Pranjal Pandey</span>
@@ -536,7 +537,7 @@ async function EditorialDetailContent({ params }: EditorialPageProps) {
           <div className="editorial-next-step-card">
             <div className="editorial-next-step-copy">
               <p className="editorial-next-step-eyebrow">A thoughtful next step</p>
-              <h2>Clear guidance starts with a conversation.</h2>
+              <h2>Clear guidance starts with a conversation</h2>
               <p>
                 Online information can help you prepare questions. For advice
                 about your own health, speak directly with a qualified clinician.

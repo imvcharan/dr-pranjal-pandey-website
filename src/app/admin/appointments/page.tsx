@@ -4,6 +4,7 @@ import { listAppointments, type AppointmentFilters } from "@/lib/appointment-dat
 import { requireEditor } from "@/lib/admin-auth";
 import { getDatabaseHealth } from "@/lib/mysql";
 import { AppointmentManagementForm } from "@/app/admin/appointment-management-form";
+import { stripFullStopsFromHeading } from "@/lib/heading-text";
 import styles from "./appointments.module.scss";
 
 export const instant = false;
@@ -147,7 +148,7 @@ export default async function AdminAppointmentsPage({
                 <header className={styles.requestHeader}>
                   <div>
                     <p className={styles.cardEyebrow}>Submitted {formatCreatedAt(appointment.createdAt)}</p>
-                    <h3>{appointment.patientName}</h3>
+                    <h3>{stripFullStopsFromHeading(appointment.patientName)}</h3>
                   </div>
                   <span className={`${styles.status} ${statusClasses[appointment.status]}`}>
                     {statusLabels[appointment.status]}

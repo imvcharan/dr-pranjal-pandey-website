@@ -49,7 +49,7 @@ export function getEditorialHeadings(nodes: EditorialContentNode[]) {
       }
 
       if (node.tag === "h2" || node.tag === "h3") {
-        const title = getTextContent(node).replace(/\s+/g, " ").trim();
+        const title = getTextContent(node).replace(/\./g, "").replace(/\s+/g, " ").trim();
         if (title) {
           const base = createHeadingId(title, 1);
           const count = (counts.get(base) ?? 0) + 1;
@@ -76,13 +76,15 @@ function renderNode(
   node: EditorialContentNode,
   key: number,
   headingIds: Map<EditorialContentNode, string>,
+  isHeading = false,
 ): ReactNode {
   if (node.type === "text") {
-    return node.text;
+    return isHeading ? node.text.replace(/\./g, "") : node.text;
   }
 
+  const childIsHeading = isHeading || /^h[2-5]$/.test(node.tag);
   const children = node.children.map((child, index) =>
-    renderNode(child, index, headingIds),
+    renderNode(child, index, headingIds, childIsHeading),
   );
   const attributes = node.attributes;
 
