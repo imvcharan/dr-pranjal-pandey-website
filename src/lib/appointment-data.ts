@@ -143,6 +143,13 @@ export async function createAppointmentRequest(
   }
 }
 
+export async function countPendingAppointments() {
+  const [rows] = await getMysqlPool().query<Array<RowDataPacket & { total: number }>>(
+    "SELECT COUNT(*) AS total FROM appointments WHERE status = 'PENDING'",
+  );
+  return Number(rows[0]?.total ?? 0);
+}
+
 export async function listAppointments(filters: AppointmentFilters) {
   const conditions: string[] = [];
   const values: string[] = [];

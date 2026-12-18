@@ -1,7 +1,7 @@
 import type { RowDataPacket } from "mysql2";
-import type { PoolConnection } from "mysql2/promise";
 import { io } from "next/cache";
-import { hashAdminPassword } from "@/lib/admin-auth";
+import { hashAdminPassword, verifyAdminPassword } from "@/lib/admin-auth";
+import { writeAdminAuditLog } from "@/lib/admin-audit";
 import { getMysqlPool } from "@/lib/mysql";
 
 export type ManagedAdminUser = {
@@ -100,17 +100,48 @@ export async function updateManagedAdminUser(
   }
 }
 
-export async function writeAdminAuditLog(
-  connection: PoolConnection,
+export async function changeOwnAdminPassword(
+  id: string,
+  currentPassword: string,
+  newPassword: string,
   actorEmail: string,
-  action: string,
-  entityType: string,
-  entityId: string | null,
-  details?: Record<string, string | number | boolean>,
-) {
-  await connection.execute(
-    `INSERT INTO admin_audit_log (actor_email, action, entity_type, entity_id, details)
-    VALUES (?, ?, ?, ?, ?)`,
-    [actorEmail, action, entityType, entityId, details ? JSON.stringify(details) : null],
-  );
+): Promise<"updated" | "invalid-password" | "unavailable"> {
+  const connection = await getMysqlPool().getConnection();
+  try {
+    await connection.beginTransaction();
+    const [rows] = await connection.execute<Array<RowDataPacket & {
+      password_hash: string;
+      active: number | boolean;
+    }>>(
+      "SELECT password_hash, active FROM admin_users WHERE id = ? FOR UPDATE",
+      [id],
+    );
+    const user = rows[0];
+    if (!user?.active) {
+      await connection.rollback();
+      return "unavailable";
+    }
+    if (!verifyAdminPassword(currentPassword, user.password_hash)) {
+      await connection.rollback();
+      return "invalid-password";
+    }
+    await connection.execute(
+      "UPDATE admin_users SET password_hash = ?, session_version = session_version + 1 WHERE id = ?",
+      [hashAdminPassword(newPassword), id],
+    );
+    await writeAdminAuditLog(
+      connection,
+      actorEmail,
+      "USER_PASSWORD_CHANGED",
+      "ADMIN_USER",
+      id,
+    );
+    await connection.commit();
+    return "updated";
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
 }

@@ -161,3 +161,30 @@ export const homeFaqs = [
       "The practice lists care for brain, spine and neurological conditions, including the treatments shown above. The doctor can discuss whether the practice is appropriate for your specific concern.",
   },
 ];
+
+export const patientTestimonials = [
+  {
+    name: "Sumit Kumar",
+    location: "Delhi",
+    quote:
+      "Dr. Pranjal Pandey is hands down the best neurologist in Delhi. Their approach to treating complex neurological issues is unmatched. Highly recommended for anyone seeking top-notch neuro care!",
+  },
+  {
+    name: "Rohit Yadav",
+    location: "Noida",
+    quote:
+      "Dr. Pranjal Pandey is the best neurologist surgeon in Delhi. Their ability to diagnose and treat complex neurological issues is unparalleled. My family and I are forever grateful!",
+  },
+  {
+    name: "Yaduvansh Yadav",
+    location: "Delhi",
+    quote:
+      "After suffering from constant headaches, I consulted Dr. Pranjal Pandey, the best migraine headache treatment doctor in Delhi. Their treatment plan was tailored to my needs, and the results have been life-changing.",
+  },
+  {
+    name: "Mohit Thakur",
+    location: "Delhi",
+    quote:
+      "Dr. Pranjal Pandey provided me with the best herniated disc pain treatment in Delhi. Their personalized care and attention to detail made all the difference in my recovery.",
+  },
+];

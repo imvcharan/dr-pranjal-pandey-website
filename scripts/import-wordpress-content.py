@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import quote, urljoin, urlsplit, urlunsplit
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 
@@ -155,7 +156,14 @@ def download_image(url):
     path = MEDIA_DIR / asset_name(url)
     if not path.exists():
         request = Request(url, headers={"User-Agent": "DrPranjalSiteMigration/1.0"})
-        with urlopen(request, timeout=60) as response:
+        try:
+            response = urlopen(request, timeout=60)
+        except HTTPError as error:
+            if error.code == 404:
+                print(f"Warning: source image no longer exists and was skipped: {url}")
+                return None
+            raise
+        with response:
             if response.status != 200:
                 raise RuntimeError(f"Image download returned {response.status}: {url}")
             content_type = response.headers.get_content_type()
@@ -375,9 +383,106 @@ def featured_media_url(entry, media_by_id):
     return media.get("source_url"), media.get("alt_text", "")
 
 
+def source_seo_fields(entry, downloaded):
+    yoast = entry.get("yoast_head_json") or {}
+    fields = {}
+    string_fields = {
+        "seoTitle": "title",
+        "metaDescription": "description",
+        "ogTitle": "og_title",
+        "ogDescription": "og_description",
+        "ogLocale": "og_locale",
+        "ogSiteName": "og_site_name",
+    }
+
+    for output_name, source_name in string_fields.items():
+        value = yoast.get(source_name)
+        if isinstance(value, str) and value.strip():
+            fields[output_name] = html.unescape(value.strip())
+
+    if yoast.get("og_type") in {"article", "website"}:
+        fields["ogType"] = yoast["og_type"]
+    if yoast.get("twitter_card") in {"summary", "summary_large_image"}:
+        fields["twitterCard"] = yoast["twitter_card"]
+
+    canonical = yoast.get("canonical")
+    if isinstance(canonical, str) and canonical.strip():
+        parsed = urlsplit(urljoin(f"{SITE}/", canonical))
+        if parsed.scheme not in {"http", "https"} or parsed.hostname not in WP_HOSTS:
+            raise ValueError(f"Canonical URL is not hosted on the source site: {canonical}")
+        fields["canonicalPath"] = parsed.path or "/"
+
+    robots = yoast.get("robots") or {}
+    if robots.get("index") in {"index", "noindex"}:
+        fields["robotsIndex"] = robots["index"] == "index"
+    if robots.get("follow") in {"follow", "nofollow"}:
+        fields["robotsFollow"] = robots["follow"] == "follow"
+    if robots.get("max-image-preview") in {"none", "standard", "large"}:
+        fields["robotsMaxImagePreview"] = robots["max-image-preview"]
+    for output_name, source_name in (
+        ("robotsMaxSnippet", "max-snippet"),
+        ("robotsMaxVideoPreview", "max-video-preview"),
+    ):
+        try:
+            fields[output_name] = int(robots[source_name])
+        except (KeyError, TypeError, ValueError):
+            continue
+
+    og_images = yoast.get("og_image")
+    image = next(
+        (
+            candidate
+            for candidate in (og_images if isinstance(og_images, list) else [])
+            if isinstance(candidate, dict) and candidate.get("url")
+        ),
+        None,
+    )
+    if image:
+        normalized = normalize_image_url(image["url"])
+        if normalized and normalized in downloaded:
+            fields["ogImage"] = downloaded[normalized]
+
+    published_at = entry.get("date_gmt")
+    if isinstance(published_at, str) and published_at and not published_at.startswith("0000-"):
+        fields["publishedAtUtc"] = published_at.replace("T", " ").removesuffix("Z")
+
+    updated_at = entry.get("modified_gmt")
+    if isinstance(updated_at, str) and updated_at and not updated_at.startswith("0000-"):
+        fields["updatedAt"] = updated_at.replace("T", " ").removesuffix("Z")
+
+    return fields
+
+
+def existing_featured_images():
+    if not DATA_FILE.exists():
+        return {}
+
+    existing = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+    featured_images = {}
+    for collection in ("posts", "treatments"):
+        for entry in existing.get(collection, []):
+            image = entry.get("featuredImage")
+            if not isinstance(image, dict):
+                continue
+            src = image.get("src")
+            if not isinstance(src, str) or not src.startswith("/images/site-content/"):
+                continue
+            image_path = ROOT / "public" / src.lstrip("/")
+            if image_path.is_file():
+                featured_images[entry["slug"]] = image
+    return featured_images
+
+
 def main():
-    post_fields = "id,slug,date,title,excerpt,content,featured_media,categories"
-    page_fields = "id,slug,date,title,excerpt,content,featured_media"
+    preserved_featured_images = existing_featured_images()
+    post_fields = (
+        "id,slug,date,date_gmt,modified_gmt,title,excerpt,content,featured_media,"
+        "categories,yoast_head_json"
+    )
+    page_fields = (
+        "id,slug,date,date_gmt,modified_gmt,title,excerpt,content,featured_media,"
+        "yoast_head_json"
+    )
     posts = fetch_collection("posts", post_fields)
     pages = fetch_collection("pages", page_fields)
     categories = fetch_collection("categories", "id,name,slug")
@@ -388,7 +493,7 @@ def main():
     if gallery_page is None:
         raise RuntimeError("The live WordPress gallery page was not found")
 
-    route_slugs = {entry["slug"] for entry in posts + treatments}
+    route_slugs = {entry["slug"] for entry in posts + pages}
     collisions = {post["slug"] for post in posts} & {page["slug"] for page in treatments}
     if collisions:
         raise RuntimeError(f"Blog and treatment slugs overlap: {sorted(collisions)}")
@@ -396,7 +501,7 @@ def main():
     media_ids = sorted(
         {
             entry["featured_media"]
-            for entry in posts + treatments
+            for entry in posts + pages
             if entry.get("featured_media")
         }
     )
@@ -409,23 +514,32 @@ def main():
         )
         media_by_id = {item["id"]: item for item in media_items}
 
-    source_entries = posts + treatments + [gallery_page]
+    source_entries = posts + pages
     image_urls = collect_image_urls(source_entries)
-    for entry in posts + treatments:
+    for entry in source_entries:
         url, _ = featured_media_url(entry, media_by_id)
         if url:
             normalized = normalize_image_url(url)
             if normalized:
                 image_urls.add(normalized)
+        for image in (entry.get("yoast_head_json") or {}).get("og_image", []):
+            if isinstance(image, dict) and image.get("url"):
+                normalized = normalize_image_url(image["url"])
+                if normalized:
+                    image_urls.add(normalized)
 
     MEDIA_DIR.mkdir(parents=True, exist_ok=True)
     sorted_image_urls = sorted(image_urls)
     with ThreadPoolExecutor(max_workers=6) as executor:
-        downloaded = dict(
+        downloaded_results = dict(
             zip(sorted_image_urls, executor.map(download_image, sorted_image_urls))
         )
+    downloaded = {
+        url: image for url, image in downloaded_results.items() if image is not None
+    }
 
-    data = {"posts": [], "treatments": [], "galleryImages": []}
+    data = {"posts": [], "treatments": [], "sitePages": [], "galleryImages": []}
+    preserved_featured_count = 0
 
     for post in posts:
         content = parse_content(
@@ -445,6 +559,10 @@ def main():
                     key: first_image[key]
                     for key in ("src", "alt", "width", "height")
                 }
+        if not featured:
+            featured = preserved_featured_images.get(post["slug"])
+            if featured:
+                preserved_featured_count += 1
 
         excerpt = plain_text(post.get("excerpt", {}).get("rendered", ""))
         if not excerpt:
@@ -466,6 +584,7 @@ def main():
                 "excerpt": excerpt,
                 "featuredImage": featured,
                 "content": content,
+                **source_seo_fields(post, downloaded),
             }
         )
 
@@ -487,6 +606,10 @@ def main():
                     key: first_image[key]
                     for key in ("src", "alt", "width", "height")
                 }
+        if not featured:
+            featured = preserved_featured_images.get(page["slug"])
+            if featured:
+                preserved_featured_count += 1
 
         excerpt = plain_text(page.get("excerpt", {}).get("rendered", ""))
         if not excerpt:
@@ -499,6 +622,44 @@ def main():
                 "excerpt": excerpt,
                 "featuredImage": featured,
                 "content": content,
+                **source_seo_fields(page, downloaded),
+            }
+        )
+
+    for page in pages:
+        if page["slug"] not in PAGE_EXCLUSIONS:
+            continue
+
+        content = parse_content(
+            page.get("content", {}).get("rendered", ""), downloaded, route_slugs
+        )
+        image_url, image_alt = featured_media_url(page, media_by_id)
+        featured = None
+        if image_url:
+            normalized = normalize_image_url(image_url)
+            featured = downloaded.get(normalized)
+            if featured:
+                featured = {**featured, "alt": image_alt or featured["alt"]}
+        if not featured:
+            first_image = next(walk_images(content), None)
+            if first_image:
+                featured = {
+                    key: first_image[key]
+                    for key in ("src", "alt", "width", "height")
+                }
+
+        excerpt = plain_text(page.get("excerpt", {}).get("rendered", ""))
+        if not excerpt:
+            excerpt = plain_text(page.get("content", {}).get("rendered", ""))[:220]
+        data["sitePages"].append(
+            {
+                "slug": page["slug"],
+                "title": html.unescape(page["title"]["rendered"]),
+                "date": page.get("date", "")[:10],
+                "excerpt": excerpt,
+                "featuredImage": featured,
+                "content": content,
+                **source_seo_fields(page, downloaded),
             }
         )
 
@@ -512,14 +673,21 @@ def main():
         seen_gallery_images.add(image["src"])
         data["galleryImages"].append(image)
 
-    if not data["posts"] or not data["treatments"] or not data["galleryImages"]:
+    if (
+        not data["posts"]
+        or not data["treatments"]
+        or not data["sitePages"]
+        or not data["galleryImages"]
+    ):
         raise RuntimeError("The WordPress import returned an empty content section")
 
     DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
     DATA_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     print(
         f"Imported {len(data['posts'])} posts, {len(data['treatments'])} treatment pages, "
-        f"{len(data['galleryImages'])} gallery images, and {len(downloaded)} local images."
+        f"{len(data['sitePages'])} static pages, {len(data['galleryImages'])} gallery images, "
+        f"and {len(downloaded)} local images; preserved {preserved_featured_count} "
+        "existing featured images."
     )
     print(f"Content data: {DATA_FILE}")
     print(f"Image assets: {MEDIA_DIR}")

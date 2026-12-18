@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { EditorialForm } from "@/app/admin/content-form";
-import { requireEditor } from "@/lib/admin-auth";
+import { requireAdmin } from "@/lib/admin-auth";
 import { findEntryById } from "@/lib/editorial-data";
 import { hasDatabaseConfiguration } from "@/lib/mysql";
 import styles from "@/app/admin/admin.module.scss";
@@ -10,7 +10,7 @@ export const instant = false;
 export default async function EditEditorialEntryPage({
   params,
 }: PageProps<"/admin/content/[id]/edit">) {
-  await requireEditor();
+  await requireAdmin();
   if (!hasDatabaseConfiguration()) {
     return (
       <main className={styles.content}>

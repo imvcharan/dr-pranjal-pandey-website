@@ -1,6 +1,6 @@
 import { restoreTrashedEntryAction } from "@/app/admin/actions";
 import { PurgeEntryForm } from "@/app/admin/purge-entry-form";
-import { requireEditor } from "@/lib/admin-auth";
+import { requireAdmin } from "@/lib/admin-auth";
 import { listDeletedEditorialEntries } from "@/lib/editorial-data";
 import styles from "../admin.module.scss";
 
@@ -9,7 +9,7 @@ export const instant = false;
 export default async function AdminTrashPage({
   searchParams,
 }: PageProps<"/admin/trash">) {
-  const user = await requireEditor();
+  await requireAdmin();
   const params = await searchParams;
   const notice = Array.isArray(params.notice) ? params.notice[0] : params.notice;
   const entries = await listDeletedEditorialEntries();
@@ -59,9 +59,7 @@ export default async function AdminTrashPage({
                           <input type="hidden" name="id" value={entry.id} />
                           <button type="submit">Restore</button>
                         </form>
-                        {user.role === "SUPERADMIN" ? (
-                          <PurgeEntryForm id={entry.id} title={entry.title} />
-                        ) : null}
+                        <PurgeEntryForm id={entry.id} title={entry.title} />
                       </div>
                     </td>
                   </tr>

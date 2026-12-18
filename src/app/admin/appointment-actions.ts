@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireEditor } from "@/lib/admin-auth";
+import { requireAdmin } from "@/lib/admin-auth";
 import {
   AppointmentUpdateError,
   updateAppointment,
@@ -21,7 +21,7 @@ export async function updateAppointmentAction(
   _previousState: AppointmentUpdateActionState,
   formData: FormData,
 ): Promise<AppointmentUpdateActionState> {
-  const actor = await requireEditor();
+  const actor = await requireAdmin();
   const id = String(formData.get("id") ?? "");
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
     return { error: "This appointment request could not be identified. Reload the page and try again." };

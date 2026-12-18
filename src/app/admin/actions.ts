@@ -12,7 +12,7 @@ import {
   restoreTrashedEditorialEntry,
   trashEditorialEntry,
 } from "@/lib/editorial-data";
-import { signInAdmin, signOutAdmin, requireEditor, requireSuperadmin } from "@/lib/admin-auth";
+import { signInAdmin, signOutAdmin, requireAdmin } from "@/lib/admin-auth";
 import { getClientAddress } from "@/lib/login-rate-limit";
 import { headers } from "next/headers";
 import { getDatabaseFailureMessage } from "@/lib/mysql";
@@ -51,6 +51,7 @@ export async function loginAction(
     throw error;
   }
   if (result.authenticated) {
+    revalidatePath("/admin", "layout");
     redirect("/admin");
   }
   if ("retryAfterSeconds" in result) {
@@ -262,7 +263,7 @@ export async function saveEditorialEntryAction(
   _previousState: EditorialSaveState,
   formData: FormData,
 ): Promise<EditorialSaveState> {
-  const actor = await requireEditor();
+  const actor = await requireAdmin();
   const id = String(formData.get("id") ?? "");
   let entry: Awaited<ReturnType<typeof readEntry>>;
   try {
@@ -336,7 +337,7 @@ function isDuplicateSlugError(
 }
 
 export async function toggleEditorialEntryAction(formData: FormData) {
-  const actor = await requireEditor();
+  const actor = await requireAdmin();
   const id = requiredField(formData, "id", 36);
   const entry = await findEntryById(id);
   if (!entry) {
@@ -349,7 +350,7 @@ export async function toggleEditorialEntryAction(formData: FormData) {
 }
 
 export async function deleteEditorialEntryAction(formData: FormData) {
-  const actor = await requireEditor();
+  const actor = await requireAdmin();
   const id = requiredField(formData, "id", 36);
   const entry = await findEntryById(id);
   if (!entry) {
@@ -362,7 +363,7 @@ export async function deleteEditorialEntryAction(formData: FormData) {
 }
 
 export async function restoreTrashedEntryAction(formData: FormData) {
-  const actor = await requireEditor();
+  const actor = await requireAdmin();
   const id = requiredField(formData, "id", 36);
   const slug = await restoreTrashedEditorialEntry(id, actor);
   revalidateEditorialPages(slug);
@@ -371,7 +372,7 @@ export async function restoreTrashedEntryAction(formData: FormData) {
 }
 
 export async function purgeTrashedEntryAction(formData: FormData) {
-  const actor = await requireSuperadmin();
+  const actor = await requireAdmin();
   const id = requiredField(formData, "id", 36);
   await purgeEditorialEntry(id, actor);
   revalidatePath("/admin/trash");
@@ -379,7 +380,7 @@ export async function purgeTrashedEntryAction(formData: FormData) {
 }
 
 export async function restoreEditorialRevisionAction(formData: FormData) {
-  const actor = await requireEditor();
+  const actor = await requireAdmin();
   const id = requiredField(formData, "id", 36);
   const revision = Number(formData.get("revision"));
   if (!Number.isSafeInteger(revision) || revision < 1) {
@@ -399,7 +400,7 @@ export async function bulkEditorialEntriesAction(
   _previousState: EditorialSaveState,
   formData: FormData,
 ): Promise<EditorialSaveState> {
-  const actor = await requireEditor();
+  const actor = await requireAdmin();
   const operation = String(formData.get("operation") ?? "");
   const ids = [...new Set(formData.getAll("ids").map(String))]
     .filter((id) => /^[\da-f-]{36}$/i.test(id))

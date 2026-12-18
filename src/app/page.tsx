@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { CertificateCarousel } from "@/components/certificate-carousel";
 import { EditorialCard } from "@/components/editorial-card";
+import { LegacySourceContent } from "@/components/legacy-source-content";
 import { SiteLoading } from "@/components/site-loading";
 import { listPublicEditorialEntries } from "@/lib/editorial-data";
 import { stripFullStopsFromHeading } from "@/lib/heading-text";
@@ -14,6 +15,7 @@ import {
   achievementCertificates,
   featuredVideos,
   homeFaqs,
+  patientTestimonials,
 } from "@/lib/site-content";
 
 type CareIconKind = (typeof careAreas)[number]["icon"];
@@ -189,7 +191,7 @@ async function HomeContent() {
               precision and patient wellbeing.
             </p>
             <div className="hero-actions">
-              <Link className="button button-cyan" href="/appointments">
+              <Link className="button button-cyan" href="/contact-us">
                 <CalendarIcon />
                 Book a consultation
               </Link>
@@ -325,7 +327,7 @@ async function HomeContent() {
               His areas of interest include minimally invasive cranial and
               spinal procedures.
             </p>
-            <Link className="button button-outline-dark" href="/about">
+            <Link className="button button-outline-dark" href="/about-us">
               Know more about Dr. Pranjal <ArrowIcon />
             </Link>
           </div>
@@ -379,6 +381,39 @@ async function HomeContent() {
               </a>
             ))}
           </div>
+        </div>
+      </section>
+
+      <section
+        className="patient-testimonials-section"
+        aria-labelledby="patient-testimonials-title"
+      >
+        <div className="container">
+          <div className="editorial-section-heading">
+            <div>
+              <p className="section-eyebrow"><span /> Patient testimonials <span /></p>
+              <h2 id="patient-testimonials-title">Experiences shared by patients</h2>
+            </div>
+            <Link className="editorial-card-link" href="/patient-stories">
+              Read patient stories <span aria-hidden="true">↗</span>
+            </Link>
+          </div>
+          <div className="patient-testimonial-grid">
+            {patientTestimonials.map((testimonial, index) => (
+              <figure className="patient-testimonial-card" key={testimonial.quote}>
+                <span className="patient-testimonial-mark" aria-hidden="true">“</span>
+                <blockquote>{testimonial.quote}</blockquote>
+                <figcaption>
+                  <span>{String(index + 1).padStart(2, "0")}</span>
+                  <strong>{testimonial.name} · {testimonial.location}</strong>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+          <p className="patient-testimonial-note">
+            These are individual experiences and are not a guarantee of
+            treatment outcomes.
+          </p>
         </div>
       </section>
 
@@ -506,11 +541,12 @@ async function HomeContent() {
             <h2 id="appointment-title">Schedule Your Consultation</h2>
           </div>
           <p>Get expert opinion and personalised care for your brain and spine concerns.</p>
-          <Link className="button button-cyan" href="/appointments">
+          <Link className="button button-cyan" href="/contact-us">
             Book an appointment <ArrowIcon />
           </Link>
         </div>
       </section>
+      <LegacySourceContent slug="home" omitImages collapsible />
     </main>
   );
 }

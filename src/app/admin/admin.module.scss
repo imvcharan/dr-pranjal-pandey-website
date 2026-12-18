@@ -11,7 +11,7 @@ $line: #f3ece8;
   font-size: 14px;
 }
 
-.adminFrame:has(.loginWrap) {
+.loginFrame {
   .sidebar,
   .topbar {
     display: none;
@@ -546,6 +546,31 @@ $line: #f3ece8;
   margin-top: 5px;
 }
 
+.loginSubmit {
+  justify-content: center;
+  gap: 9px;
+}
+
+.loginSubmit[aria-busy="true"] {
+  cursor: wait;
+}
+
+.loginSpinner {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 13px;
+  border: 2px solid rgba(255, 255, 255, 0.42);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: login-spinner 700ms linear infinite;
+}
+
+@keyframes login-spinner {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .loginAlert {
   margin: 15px 0 0;
   padding: 10px 12px;
@@ -749,6 +774,56 @@ $line: #f3ece8;
   font-size: 10px;
 }
 
+.accountDetails {
+  display: grid;
+  margin: 0;
+  padding: 5px 22px 22px;
+}
+
+.accountDetails > div {
+  display: grid;
+  grid-template-columns: minmax(150px, 220px) minmax(0, 1fr);
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid $line;
+}
+
+.accountDetails > div:last-child {
+  border-bottom: 0;
+}
+
+.accountDetails dt {
+  color: $muted;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.accountDetails dd {
+  margin: 0;
+  color: #3b171d;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.securityIntro {
+  margin: 0;
+  padding: 0 22px 16px;
+  color: $muted;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.securityForm {
+  display: grid;
+  max-width: 560px;
+  gap: 15px;
+  padding: 0 22px 22px;
+}
+
+.securityForm .formError {
+  margin: 0;
+}
+
 @media (max-width: 760px) {
   .userCreateForm {
     grid-template-columns: 1fr;
@@ -756,6 +831,11 @@ $line: #f3ece8;
 
   .userCreateForm .primaryButton {
     width: 100%;
+  }
+
+  .accountDetails > div {
+    grid-template-columns: 1fr;
+    gap: 5px;
   }
 }
 
@@ -1078,6 +1158,23 @@ $line: #f3ece8;
   border-radius: 4px;
   content: "";
   opacity: 0.75;
+}
+
+.navigationBadge {
+  display: inline-flex;
+  min-width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #f7b347;
+  color: #3f1018;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
 }
 
 .navigation a:hover,
@@ -1865,6 +1962,17 @@ $line: #f3ece8;
 
 .loadingDashboard {
   min-height: 520px;
+  animation: dashboard-loading-appear 120ms ease-out 150ms both;
+}
+
+@keyframes dashboard-loading-appear {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 .loadingHeading {
@@ -1958,6 +2066,15 @@ $line: #f3ece8;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .loginSpinner {
+    animation: none;
+  }
+
+  .loadingDashboard {
+    animation-duration: 1ms;
+    animation-timing-function: step-end;
+  }
+
   .skeletonLine,
   .loadingStats span,
   .loadingPanel span {

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { restoreEditorialRevisionAction } from "@/app/admin/actions";
-import { requireEditor } from "@/lib/admin-auth";
+import { requireAdmin } from "@/lib/admin-auth";
 import { findEntryById, listEditorialRevisions } from "@/lib/editorial-data";
 import styles from "@/app/admin/admin.module.scss";
 
@@ -11,7 +11,7 @@ export default async function EditorialHistoryPage({
   params,
   searchParams,
 }: PageProps<"/admin/content/[id]/history">) {
-  await requireEditor();
+  await requireAdmin();
   const { id } = await params;
   const [entry, revisions, query] = await Promise.all([
     findEntryById(id),

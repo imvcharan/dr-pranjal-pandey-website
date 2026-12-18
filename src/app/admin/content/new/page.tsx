@@ -1,4 +1,4 @@
-import { requireEditor } from "@/lib/admin-auth";
+import { requireAdmin } from "@/lib/admin-auth";
 import { hasDatabaseConfiguration } from "@/lib/mysql";
 import { EditorialForm } from "@/app/admin/content-form";
 import styles from "@/app/admin/admin.module.scss";
@@ -6,7 +6,7 @@ import styles from "@/app/admin/admin.module.scss";
 export const instant = false;
 
 export default async function NewEditorialEntryPage() {
-  await requireEditor();
+  await requireAdmin();
   if (!hasDatabaseConfiguration()) {
     return (
       <main className={styles.content}>

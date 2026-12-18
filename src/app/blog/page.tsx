@@ -6,40 +6,45 @@ import { BreadcrumbJsonLd } from "@/components/breadcrumb-json-ld";
 import { EditorialCard } from "@/components/editorial-card";
 import { SiteLoading } from "@/components/site-loading";
 import { listPublicEditorialEntries } from "@/lib/editorial-data";
+import { getSitePageBySlug } from "@/lib/editorial-content";
+import { getEditorialMetadata } from "@/lib/editorial-seo";
 import { stripFullStopsFromHeading } from "@/lib/heading-text";
 
 const siteUrl = "https://www.drpranjal.com";
+const sourcePage = getSitePageBySlug("blog");
 
-export const metadata: Metadata = {
-  title: "Brain & Spine Health Articles in Delhi",
-  description:
-    "Read neurosurgery, brain health and spine care articles from Dr. Pranjal Pandey.",
-  alternates: { canonical: "/blog" },
-  openGraph: {
-    title: "Brain & Spine Health Blog",
-    description:
-      "Practical information about brain, spine and neurological health from Dr. Pranjal Pandey.",
-    url: `${siteUrl}/blog`,
-    siteName: "Dr. Pranjal Pandey",
-    locale: "en_IN",
-    type: "website",
-    images: [
-      {
-        url: `${siteUrl}/images/site-content/best-migraine-doctor-in-delhi-ncr-dr--pranjal-pandey-8978121c33.jpeg`,
-        alt: "Neurological consultation for migraine care",
+export const metadata: Metadata = sourcePage
+  ? getEditorialMetadata(sourcePage)
+  : {
+      title: "Brain & Spine Health Articles in Delhi",
+      description:
+        "Read neurosurgery, brain health and spine care articles from Dr. Pranjal Pandey.",
+      alternates: { canonical: "/blog/" },
+      openGraph: {
+        title: "Brain & Spine Health Blog",
+        description:
+          "Practical information about brain, spine and neurological health from Dr. Pranjal Pandey.",
+        url: `${siteUrl}/blog/`,
+        siteName: "Dr. Pranjal Pandey",
+        locale: "en_IN",
+        type: "website",
+        images: [
+          {
+            url: `${siteUrl}/images/site-content/best-migraine-doctor-in-delhi-ncr-dr--pranjal-pandey-8978121c33.jpeg`,
+            alt: "Neurological consultation for migraine care",
+          },
+        ],
       },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Brain & Spine Health Blog",
-    description:
-      "Practical information about brain, spine and neurological health from Dr. Pranjal Pandey.",
-    images: [
-      `${siteUrl}/images/site-content/best-migraine-doctor-in-delhi-ncr-dr--pranjal-pandey-8978121c33.jpeg`,
-    ],
-  },
-};
+      twitter: {
+        card: "summary_large_image",
+        title: "Brain & Spine Health Blog",
+        description:
+          "Practical information about brain, spine and neurological health from Dr. Pranjal Pandey.",
+        images: [
+          `${siteUrl}/images/site-content/best-migraine-doctor-in-delhi-ncr-dr--pranjal-pandey-8978121c33.jpeg`,
+        ],
+      },
+    };
 
 function formatDate(date: string) {
   return new Intl.DateTimeFormat("en-IN", {
@@ -75,7 +80,7 @@ async function BlogIndexContent() {
       <BreadcrumbJsonLd
         items={[
           { name: "Home", url: siteUrl },
-          { name: "Blog", url: `${siteUrl}/blog` },
+          { name: "Blog", url: `${siteUrl}/blog/` },
         ]}
       />
       <section className="editorial-page-hero">

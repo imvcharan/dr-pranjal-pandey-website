@@ -3,6 +3,9 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { galleryImages } from "@/lib/editorial-content";
 import { BreadcrumbJsonLd } from "@/components/breadcrumb-json-ld";
+import { LegacySourceContent } from "@/components/legacy-source-content";
+import { getSitePageBySlug } from "@/lib/editorial-content";
+import { getEditorialMetadata } from "@/lib/editorial-seo";
 
 const galleryCaptions = [
   "Consultation and examination room",
@@ -14,35 +17,38 @@ const galleryCaptions = [
 ];
 
 const siteUrl = "https://www.drpranjal.com";
+const sourcePage = getSitePageBySlug("gallery");
 
-export const metadata: Metadata = {
-  title: "Clinic & Surgery Gallery",
-  description:
-    "View local photographs of the NeuroMind TMS Centre and neurosurgical care.",
-  alternates: { canonical: "/gallery" },
-  openGraph: {
-    title: "Clinic & Surgery Gallery",
-    description:
-      "Photographs of the NeuroMind TMS Centre and neurosurgical care.",
-    url: `${siteUrl}/gallery`,
-    siteName: "Dr. Pranjal Pandey",
-    locale: "en_IN",
-    type: "website",
-    images: [
-      {
-        url: `${siteUrl}/images/site-content/neuromind-tms-001e-89b445d597.jpg`,
-        alt: "Inside the NeuroMind TMS Centre",
+export const metadata: Metadata = sourcePage
+  ? getEditorialMetadata(sourcePage)
+  : {
+      title: "Clinic & Surgery Gallery",
+      description:
+        "View local photographs of the NeuroMind TMS Centre and neurosurgical care.",
+      alternates: { canonical: "/gallery/" },
+      openGraph: {
+        title: "Clinic & Surgery Gallery",
+        description:
+          "Photographs of the NeuroMind TMS Centre and neurosurgical care.",
+        url: `${siteUrl}/gallery/`,
+        siteName: "Dr. Pranjal Pandey",
+        locale: "en_IN",
+        type: "website",
+        images: [
+          {
+            url: `${siteUrl}/images/site-content/neuromind-tms-001e-89b445d597.jpg`,
+            alt: "Inside the NeuroMind TMS Centre",
+          },
+        ],
       },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Clinic & Surgery Gallery",
-    description:
-      "Photographs of the NeuroMind TMS Centre and neurosurgical care.",
-    images: [`${siteUrl}/images/site-content/neuromind-tms-001e-89b445d597.jpg`],
-  },
-};
+      twitter: {
+        card: "summary_large_image",
+        title: "Clinic & Surgery Gallery",
+        description:
+          "Photographs of the NeuroMind TMS Centre and neurosurgical care.",
+        images: [`${siteUrl}/images/site-content/neuromind-tms-001e-89b445d597.jpg`],
+      },
+    };
 
 export default function GalleryPage() {
   return (
@@ -50,7 +56,7 @@ export default function GalleryPage() {
       <BreadcrumbJsonLd
         items={[
           { name: "Home", url: siteUrl },
-          { name: "Gallery", url: `${siteUrl}/gallery` },
+          { name: "Gallery", url: `${siteUrl}/gallery/` },
         ]}
       />
       <section className="editorial-page-hero">
@@ -101,6 +107,7 @@ export default function GalleryPage() {
           </div>
         </div>
       </section>
+      <LegacySourceContent slug="gallery" omitImages />
     </main>
   );
 }

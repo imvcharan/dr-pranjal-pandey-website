@@ -12,10 +12,12 @@ import styles from "../admin.module.scss";
 
 export function UserManagement({
   users,
+  currentAdminId,
   notice,
   error,
 }: {
   users: ManagedAdminUser[];
+  currentAdminId: string | null;
   notice?: string;
   error?: string;
 }) {
@@ -45,16 +47,25 @@ export function UserManagement({
           The account change could not be completed. Check the database connection and try again.
         </p>
       ) : null}
+      {error === "self-deactivate" ? (
+        <p className={styles.formError} role="alert">
+          You cannot deactivate the account you are currently using.
+        </p>
+      ) : null}
+      {error === "self-password-reset" ? (
+        <p className={styles.formError} role="alert">
+          Use Account and security to change your own password.
+        </p>
+      ) : null}
       <section className={`${styles.panel} ${styles.userCreatePanel}`}>
         <div className={styles.panelHeading}>
           <div>
             <p className={styles.panelEyebrow}>Team access</p>
-            <h2>Create an editor account</h2>
+            <h2>Create an admin account</h2>
           </div>
         </div>
         <p className={styles.userIntro}>
-          Editors can create, edit, and publish content. Only the environment-based superadmin
-          can manage accounts.
+          Admins can manage the full workspace, including content, appointments, and team accounts.
         </p>
         <form action={action} className={styles.userCreateForm}>
           <label className={styles.field}>
@@ -73,12 +84,12 @@ export function UserManagement({
             />
           </label>
           <button className={styles.primaryButton} type="submit" disabled={pending}>
-            {pending ? "Creating account…" : "Create editor"}
+            {pending ? "Creating account…" : "Create admin"}
           </button>
         </form>
         <p className={styles.helpText}>
-          Share the password securely. There is no email invitation or self-service recovery;
-          reset it here when needed.
+          Share the initial password securely. Admins can change their own password from Account
+          and security, or another admin can reset it here.
         </p>
         {state.error ? <p className={styles.formError} role="alert">{state.error}</p> : null}
       </section>
@@ -87,7 +98,7 @@ export function UserManagement({
         <div className={styles.panelHeading}>
           <div>
             <p className={styles.panelEyebrow}>User management</p>
-            <h2 id="team-table-heading">Editor accounts</h2>
+            <h2 id="team-table-heading">Admin accounts</h2>
           </div>
           <span className={styles.resultCount}>{users.length} accounts</span>
         </div>
@@ -106,11 +117,16 @@ export function UserManagement({
               <tbody>
                 {users.map((user) => (
                   <tr key={user.id}>
-                    <td className={styles.entryTitle}>{user.email}</td>
-                    <td>Editor</td>
+                    <td className={styles.entryTitle}>
+                      {user.email}{user.id === currentAdminId ? " (you)" : ""}
+                    </td>
+                    <td>Admin</td>
                     <td>{user.active ? "Active" : "Deactivated"}</td>
                     <td>{new Date(user.createdAt).toLocaleDateString("en-IN")}</td>
                     <td>
+                      {user.id === currentAdminId ? (
+                        <span className={styles.helpText}>Manage your password in Account and security</span>
+                      ) : (
                       <div className={styles.userActions}>
                         <form action={resetAdminUserPasswordAction} className={styles.userResetForm}>
                           <input type="hidden" name="id" value={user.id} />
@@ -137,6 +153,7 @@ export function UserManagement({
                           </button>
                         </form>
                       </div>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -144,7 +161,7 @@ export function UserManagement({
             </table>
           </div>
         ) : (
-          <p className={styles.userNoAccounts}>No additional editor accounts yet.</p>
+          <p className={styles.userNoAccounts}>No additional admin accounts yet.</p>
         )}
       </section>
     </div>

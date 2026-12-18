@@ -13,7 +13,7 @@ Open [http://localhost:3000](http://localhost:3000). Run `npm run lint` and `npm
 
 ## Local superadmin and MySQL
 
-The admin workspace is available at [http://localhost:3000/admin](http://localhost:3000/admin). It manages editorial content and clinic appointment requests using a superadmin identity from server-only environment variables and a local MySQL database.
+The admin workspace is available at [http://localhost:3000/admin](http://localhost:3000/admin). It manages editorial content and clinic appointment requests using an environment-managed Superadmin account, database-backed Admin accounts, and MySQL.
 
 1. Copy `.env.example` to `.env.local`.
 2. Set the MySQL connection fields (`MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, and `MYSQL_PASSWORD`) along with `SUPERADMIN_EMAIL` and a unique `SUPERADMIN_PASSWORD`. For local Docker, use the example values in `.env.example`. Generate an `ADMIN_SESSION_SECRET` of at least 32 characters (PowerShell):
@@ -28,9 +28,11 @@ The admin workspace is available at [http://localhost:3000/admin](http://localho
 4. Apply the database migrations and seed the current imported articles and treatment guides with `npm run db:setup`. Migrations are tracked, and seeding is additive: existing edited rows are left unchanged.
 5. Run `npm run dev` and sign in at `/admin/login`.
 
+The Superadmin can bootstrap Admin accounts, and all Admin accounts have full workspace access, including content, appointments, team management, activity logs, and permanent content removal. Admins can view the Superadmin's configured email and audited activity at `/admin/superadmin`; credentials are never shown. Use `/admin/account` to change an Admin password. Any Admin can reset another Admin's password or deactivate their account from Team; both actions revoke existing sessions. Forgot-password recovery is handled by another Admin because no email delivery provider is configured. The Superadmin password remains environment-managed. Use the workspace's Sign out button to end the current session.
+
 The public site reads published entries from MySQL when the `MYSQL_*` connection fields are set; without them, the existing imported JSON remains the public fallback. Existing deployments may continue using `DATABASE_URL` until they migrate to separate fields. Never commit `.env.local` or production credentials.
 
-Patients can request an in-person or online appointment at `/appointments`. Requests are not confirmed until clinic staff contact the patient. Staff review, schedule, reschedule, complete, or cancel requests in `/admin/appointments`; no email provider is configured, so contact and confirmation are handled by phone. Appointment requests intentionally do not collect symptoms or medical records.
+Patients can request an in-person or online appointment at `/contact-us/` (legacy `/appointments` links permanently redirect there). Requests are not confirmed until clinic staff contact the patient. Staff review, schedule, reschedule, complete, or cancel requests in `/admin/appointments`; no email provider is configured, so contact and confirmation are handled by phone. Appointment requests intentionally do not collect symptoms or medical records.
 
 ### Production deployment
 
@@ -86,7 +88,7 @@ public/
     hero-surgical-care.mp4 Optimized silent hero background video
 ```
 
-The visual system pairs a dark plum and warm coral-orange brand palette with cream surfaces and serif display headings. Imported article, treatment and gallery images are stored under `public/images/site-content/`; rendered content references local paths rather than remote WordPress image URLs. To refresh the import, run `python scripts/import-wordpress-content.py` from the workspace root.
+The visual system pairs a dark plum and warm coral-orange brand palette with cream surfaces and serif display headings. Imported article, treatment and gallery images are stored under `public/images/site-content/`; rendered content references local paths rather than remote WordPress image URLs. To refresh the source data, run `python scripts/import-wordpress-content.py`, then `npm run content:sync` to update existing MySQL entries while saving their previous versions in editorial revision history.
 
 ## Existing site hierarchy reviewed
 
@@ -108,9 +110,9 @@ The homepage introduces care areas, expertise, doctor credentials, educational v
 - Transfer existing title/description metadata, canonical URLs, media alt text and article content; then publish an updated sitemap and robots rules.
 - Editorial entries support an optional SEO title, meta description and focus query in the admin editor. Blank SEO fields fall back to the entry title and excerpt; focus queries are for editorial planning and are not emitted as a `keywords` meta tag. Migration `010-editorial-seo-fields.sql` is applied by `npm run db:setup`.
 - Submit `/sitemap.xml` in Search Console after deployment and use Search Console query/impression data to validate keyword targets. Google autocomplete suggests query phrasing but does not provide search-volume estimates.
-- Public pages use canonical URLs without trailing slashes to match the Next.js routing configuration. The admin dashboard is `noindex, nofollow` and excluded from crawling.
+- Public pages preserve the original site's trailing-slash canonical URLs. `/about-us/` and `/contact-us/` retain their legacy paths; `/about` and `/appointments` permanently redirect to them. The admin dashboard is `noindex, nofollow` and excluded from crawling.
 - The legacy site gives conflicting experience figures (10+ and 15+ years), so the redesign does not publish a year count until the clinic confirms it.
 - The homepage canonical URL and Physician JSON-LD use `https://www.drpranjal.com`; review these values before deploying to a different domain.
-- The `/admin` workspace uses a single environment-configured superadmin and MySQL for editorial and appointment management. Start with the local setup above; review access controls, database credentials and rate limiting before exposing the admin route publicly.
+- The `/admin` workspace uses an environment-managed Superadmin plus full-access, database-backed Admin accounts. Migrations `013-admin-role-renaming.sql` through `016-admin-audit-actor-index.sql` convert existing editor accounts and index activity by actor; `npm run db:setup` applies them automatically. Start with the local setup above; review access controls, database credentials and rate limiting before exposing the admin route publicly.
 
 Medical content and claims should be reviewed by the practice before publication.

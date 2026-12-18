@@ -7,6 +7,26 @@ export interface EditorialImage {
   height: number;
 }
 
+export interface EditorialSeoFields {
+  seoTitle?: string;
+  metaDescription?: string;
+  canonicalPath?: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  ogLocale?: string;
+  ogSiteName?: string;
+  ogType?: "article" | "website";
+  ogImage?: EditorialImage | null;
+  twitterCard?: "summary" | "summary_large_image";
+  robotsIndex?: boolean;
+  robotsFollow?: boolean;
+  robotsMaxImagePreview?: "none" | "standard" | "large";
+  robotsMaxSnippet?: number;
+  robotsMaxVideoPreview?: number;
+  publishedAtUtc?: string;
+  updatedAt?: string;
+}
+
 export type EditorialTag =
   | "a"
   | "b"
@@ -47,21 +67,17 @@ export type EditorialContentNode =
       children: EditorialContentNode[];
     };
 
-interface EditorialEntryBase {
+interface EditorialEntryBase extends EditorialSeoFields {
   id?: string;
   slug: string;
   title: string;
-  seoTitle?: string;
-  metaDescription?: string;
   focusKeyword?: string;
   date: string;
   excerpt: string;
-  publishedAtUtc?: string;
   publicationTimezone?: string;
   featuredImage: EditorialImage | null;
   content: EditorialContentNode[];
   published?: boolean;
-  updatedAt?: string;
 }
 
 export interface BlogPost extends EditorialEntryBase {
@@ -72,6 +88,8 @@ export interface BlogPost extends EditorialEntryBase {
 export interface TreatmentEntry extends EditorialEntryBase {
   type: "treatment";
 }
+
+export type ImportedSitePage = EditorialEntryBase;
 
 export type EditorialEntry = BlogPost | TreatmentEntry;
 
@@ -130,6 +148,71 @@ function requireArray(value: unknown, path: string): unknown[] {
     throw new Error(`Invalid imported content at ${path}: expected a list`);
   }
   return value;
+}
+
+function parseEditorialSeoFields(
+  entry: Record<string, unknown>,
+  path: string,
+): EditorialSeoFields {
+  const fields: EditorialSeoFields = {};
+  const stringFields = [
+    "seoTitle",
+    "metaDescription",
+    "ogTitle",
+    "ogDescription",
+    "ogLocale",
+    "ogSiteName",
+    "publishedAtUtc",
+    "updatedAt",
+  ] as const;
+  for (const key of stringFields) {
+    const value = entry[key];
+    if (typeof value === "string") {
+      fields[key] = value;
+    }
+  }
+
+  const canonicalPath = entry.canonicalPath;
+  if (
+    typeof canonicalPath === "string" &&
+    (!canonicalPath.startsWith("/") || canonicalPath.startsWith("//"))
+  ) {
+    throw new Error(
+      `Invalid imported content at ${path}.canonicalPath: expected a local path`,
+    );
+  }
+  if (typeof canonicalPath === "string") {
+    fields.canonicalPath = canonicalPath;
+  }
+  if (entry.ogType === "article" || entry.ogType === "website") {
+    fields.ogType = entry.ogType;
+  }
+  if (entry.twitterCard === "summary" || entry.twitterCard === "summary_large_image") {
+    fields.twitterCard = entry.twitterCard;
+  }
+  if (typeof entry.robotsIndex === "boolean") {
+    fields.robotsIndex = entry.robotsIndex;
+  }
+  if (typeof entry.robotsFollow === "boolean") {
+    fields.robotsFollow = entry.robotsFollow;
+  }
+  if (
+    entry.robotsMaxImagePreview === "none" ||
+    entry.robotsMaxImagePreview === "standard" ||
+    entry.robotsMaxImagePreview === "large"
+  ) {
+    fields.robotsMaxImagePreview = entry.robotsMaxImagePreview;
+  }
+  if (typeof entry.robotsMaxSnippet === "number") {
+    fields.robotsMaxSnippet = entry.robotsMaxSnippet;
+  }
+  if (typeof entry.robotsMaxVideoPreview === "number") {
+    fields.robotsMaxVideoPreview = entry.robotsMaxVideoPreview;
+  }
+  if (entry.ogImage !== undefined) {
+    fields.ogImage = parseEditorialImage(entry.ogImage, `${path}.ogImage`);
+  }
+  return fields;
 }
 
 function isEditorialTag(value: string): value is EditorialTag {
@@ -248,12 +331,9 @@ function parseEntry(
 ): BlogPost | EditorialEntry {
   const entry = requireRecord(value, path);
   const parsed: EditorialEntryBase = {
+    ...parseEditorialSeoFields(entry, path),
     slug: requireString(entry.slug, `${path}.slug`),
     title: requireString(entry.title, `${path}.title`),
-    ...(typeof entry.seoTitle === "string" ? { seoTitle: entry.seoTitle } : {}),
-    ...(typeof entry.metaDescription === "string"
-      ? { metaDescription: entry.metaDescription }
-      : {}),
     ...(typeof entry.focusKeyword === "string"
       ? { focusKeyword: entry.focusKeyword }
       : {}),
@@ -276,6 +356,21 @@ function parseEntry(
   return { ...parsed, type: "treatment" };
 }
 
+function parseSitePage(value: unknown, path: string): ImportedSitePage {
+  const page = requireRecord(value, path);
+  return {
+    ...parseEditorialSeoFields(page, path),
+    slug: requireString(page.slug, `${path}.slug`),
+    title: requireString(page.title, `${path}.title`),
+    date: requireString(page.date, `${path}.date`),
+    excerpt: requireString(page.excerpt, `${path}.excerpt`),
+    featuredImage: parseEditorialImage(page.featuredImage, `${path}.featuredImage`),
+    content: requireArray(page.content, `${path}.content`).map((node, index) =>
+      parseEditorialContentNode(node, `${path}.content[${index}]`),
+    ),
+  };
+}
+
 const imported: unknown = importedContent;
 const root = requireRecord(imported, "root");
 
@@ -286,6 +381,14 @@ export const blogPosts = requireArray(root.posts, "posts").map((post, index) =>
 export const treatments = requireArray(root.treatments, "treatments")
   .map((treatment, index) => parseEntry(treatment, `treatments[${index}]`, false))
   .sort((a, b) => a.title.localeCompare(b.title));
+
+export const sitePages: ImportedSitePage[] = Array.isArray(root.sitePages)
+  ? root.sitePages.map((page, index) => parseSitePage(page, `sitePages[${index}]`))
+  : [];
+
+export function getSitePageBySlug(slug: string): ImportedSitePage | undefined {
+  return sitePages.find((page) => page.slug === slug);
+}
 
 export const galleryImages = requireArray(root.galleryImages, "galleryImages").map(
   (value, index) => {
@@ -322,7 +425,19 @@ export function getKnownEditorialImages(): EditorialImage[] {
     if (entry.featuredImage) {
       images.set(entry.featuredImage.src, entry.featuredImage);
     }
+    if (entry.ogImage) {
+      images.set(entry.ogImage.src, entry.ogImage);
+    }
     visit(entry.content);
+  }
+  for (const page of sitePages) {
+    if (page.featuredImage) {
+      images.set(page.featuredImage.src, page.featuredImage);
+    }
+    if (page.ogImage) {
+      images.set(page.ogImage.src, page.ogImage);
+    }
+    visit(page.content);
   }
   return [...images.values()].sort((a, b) => a.alt.localeCompare(b.alt));
 }

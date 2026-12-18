@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { AppointmentStatus } from "@/lib/appointment-workflows.mjs";
 import { listAppointments, type AppointmentFilters } from "@/lib/appointment-data";
-import { requireEditor } from "@/lib/admin-auth";
+import { requireAdmin } from "@/lib/admin-auth";
 import { getDatabaseHealth } from "@/lib/mysql";
 import { AppointmentManagementForm } from "@/app/admin/appointment-management-form";
 import { stripFullStopsFromHeading } from "@/lib/heading-text";
@@ -52,7 +52,7 @@ function formatCreatedAt(value: string) {
 export default async function AdminAppointmentsPage({
   searchParams,
 }: PageProps<"/admin/appointments">) {
-  await requireEditor();
+  await requireAdmin();
   const database = await getDatabaseHealth();
   if (database.status !== "connected") {
     return (

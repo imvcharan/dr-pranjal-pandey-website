@@ -10,6 +10,7 @@ import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { checkLoginRateLimit, recordSuccessfulLogin } from "@/lib/login-rate-limit";
+import { recordAdminActivity } from "@/lib/admin-audit";
 import { getMysqlPool } from "@/lib/mysql";
 
 const cookieName = "drpranjal_admin_session";
@@ -19,12 +20,12 @@ const passwordKeyLength = 64;
 export type AdminPrincipal = {
   id: string | null;
   email: string;
-  role: "SUPERADMIN" | "EDITOR";
+  role: "SUPERADMIN" | "ADMIN";
   sessionVersion: number;
 };
 
 type SessionPayload = {
-  kind: "superadmin" | "editor";
+  kind: "superadmin" | "admin" | "editor";
   id: string | null;
   email: string;
   expires: number;
@@ -34,7 +35,7 @@ type SessionPayload = {
 function requiredEnv(name: string) {
   const value = process.env[name];
   if (!value) {
-    throw new Error(`${name} must be configured before using the superadmin dashboard.`);
+    throw new Error(`${name} must be configured before using the admin workspace.`);
   }
   return value;
 }
@@ -78,7 +79,7 @@ export function hashAdminPassword(password: string) {
   return `scrypt$${salt.toString("base64url")}$${key.toString("base64url")}`;
 }
 
-function verifyAdminPassword(password: string, encoded: string) {
+export function verifyAdminPassword(password: string, encoded: string) {
   const [algorithm, saltValue, keyValue] = encoded.split("$");
   if (algorithm !== "scrypt" || !saltValue || !keyValue) {
     return false;
@@ -108,6 +109,7 @@ async function validSession(token: string | undefined): Promise<AdminPrincipal |
     return null;
   }
 
+  await io();
   if (
     !payload.email ||
     !Number.isSafeInteger(payload.expires) ||
@@ -117,7 +119,6 @@ async function validSession(token: string | undefined): Promise<AdminPrincipal |
   }
 
   if (payload.kind === "superadmin") {
-    await io();
     if (
       payload.email !== process.env.SUPERADMIN_EMAIL ||
       payload.version !== superadminVersion()
@@ -127,14 +128,17 @@ async function validSession(token: string | undefined): Promise<AdminPrincipal |
     return { id: null, email: payload.email, role: "SUPERADMIN", sessionVersion: 0 };
   }
 
-  if (payload.kind !== "editor" || !payload.id || !Number.isSafeInteger(payload.version)) {
+  if (
+    (payload.kind !== "admin" && payload.kind !== "editor") ||
+    !payload.id ||
+    !Number.isSafeInteger(payload.version)
+  ) {
     return null;
   }
 
-  await io();
   const [rows] = await getMysqlPool().execute<Array<RowDataPacket & {
     email: string;
-    role: "EDITOR";
+    role: "ADMIN" | "EDITOR";
     active: number | boolean;
     session_version: number;
   }>>(
@@ -145,6 +149,7 @@ async function validSession(token: string | undefined): Promise<AdminPrincipal |
   if (
     !user ||
     !user.active ||
+    (user.role !== "ADMIN" && user.role !== "EDITOR") ||
     user.email !== payload.email ||
     Number(user.session_version) !== payload.version
   ) {
@@ -153,7 +158,7 @@ async function validSession(token: string | undefined): Promise<AdminPrincipal |
   return {
     id: payload.id,
     email: user.email,
-    role: user.role,
+    role: "ADMIN",
     sessionVersion: Number(user.session_version),
   };
 }
@@ -163,15 +168,7 @@ export async function getCurrentAdmin(): Promise<AdminPrincipal | null> {
   return validSession(jar.get(cookieName)?.value);
 }
 
-export async function requireSuperadmin() {
-  const user = await getCurrentAdmin();
-  if (user?.role !== "SUPERADMIN") {
-    redirect("/admin/login");
-  }
-  return user;
-}
-
-export async function requireEditor() {
+export async function requireAdmin() {
   const user = await getCurrentAdmin();
   if (!user) {
     redirect("/admin/login");
@@ -217,17 +214,22 @@ export async function signInAdmin(
       id: string;
       email: string;
       password_hash: string;
+      role: "ADMIN" | "EDITOR";
       active: number | boolean;
       session_version: number;
     }>>(
-      `SELECT id, email, password_hash, active, session_version
+      `SELECT id, email, password_hash, role, active, session_version
       FROM admin_users WHERE email_normalized = ? LIMIT 1`,
       [normalizedEmail],
     );
     const user = rows[0];
-    if (user?.active && verifyAdminPassword(password, user.password_hash)) {
+    if (
+      user?.active &&
+      (user.role === "ADMIN" || user.role === "EDITOR") &&
+      verifyAdminPassword(password, user.password_hash)
+    ) {
       payload = {
-        kind: "editor",
+        kind: "admin",
         id: user.id,
         email: user.email,
         expires: Math.floor(Date.now() / 1000) + sessionDurationSeconds,
@@ -241,6 +243,13 @@ export async function signInAdmin(
   }
 
   await recordSuccessfulLogin(clientAddress);
+  await recordAdminActivity(
+    payload.email,
+    "LOGIN_SUCCESS",
+    "ADMIN_SESSION",
+    payload.id,
+    { role: payload.kind === "superadmin" ? "SUPERADMIN" : "ADMIN" },
+  );
   await setSession(serializeSession(payload));
   return { authenticated: true };
 }

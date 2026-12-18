@@ -10,7 +10,7 @@ import {
 } from "./actions";
 import styles from "./appointments.module.scss";
 
-export function AppointmentForm() {
+export function AppointmentForm({ variant = "page" }: { variant?: "page" | "sidebar" }) {
   const preferredDateRef = useRef<HTMLInputElement>(null);
   const [state, action, pending] = useActionState<AppointmentRequestActionState, FormData>(
     submitAppointmentRequestAction,
@@ -25,7 +25,10 @@ export function AppointmentForm() {
 
   if (state.success) {
     return (
-      <div className={styles.success} role="status">
+      <div
+        className={`${styles.success} ${variant === "sidebar" ? styles.sidebarSuccess : ""}`}
+        role="status"
+      >
         <span className={styles.successMark} aria-hidden="true">✓</span>
         <h2>Request received</h2>
         <p>
@@ -40,7 +43,10 @@ export function AppointmentForm() {
   }
 
   return (
-    <form className={styles.form} action={action}>
+    <form
+      className={`${styles.form} ${variant === "sidebar" ? styles.sidebarForm : ""}`}
+      action={action}
+    >
       <div className={styles.fieldGrid}>
         <label className={styles.field}>
           Full name
@@ -132,14 +138,19 @@ export function AppointmentForm() {
       ) : null}
 
       <button className={styles.submit} type="submit" disabled={pending}>
-        {pending ? "Sending request…" : "Request an appointment"}
+        {pending
+          ? variant === "sidebar" ? "Sending…" : "Sending request…"
+          : variant === "sidebar" ? "Send request" : "Request an appointment"}
         <span aria-hidden="true">↗</span>
       </button>
       <p className={styles.disclaimer}>
-        Submitting this form does not book or confirm a time. For urgent help,
-        call the clinic directly.
+        {variant === "sidebar"
+          ? "Your request is not confirmed until the clinic calls."
+          : "Submitting this form does not book or confirm a time. For urgent help, call the clinic directly."}
       </p>
-      <Link className={styles.backLink} href="/">Return to the home page</Link>
+      {variant === "page" ? (
+        <Link className={styles.backLink} href="/">Return to the home page</Link>
+      ) : null}
     </form>
   );
 }

@@ -12,12 +12,12 @@ export const metadata: Metadata = {
   title: "Brain & Spine Treatment Guides in Delhi",
   description:
     "Explore the brain, spine and neurological conditions treated by Dr. Pranjal Pandey in New Delhi.",
-  alternates: { canonical: "/treatments" },
+  alternates: { canonical: "/treatments/" },
   openGraph: {
     title: "Brain, Spine & Nerve Treatments",
     description:
       "Treatment information for brain, spine and neurological conditions from Dr. Pranjal Pandey.",
-    url: `${siteUrl}/treatments`,
+    url: `${siteUrl}/treatments/`,
     siteName: "Dr. Pranjal Pandey",
     locale: "en_IN",
     type: "website",
@@ -64,7 +64,7 @@ async function TreatmentsIndexContent() {
       <BreadcrumbJsonLd
         items={[
           { name: "Home", url: siteUrl },
-          { name: "Treatments", url: `${siteUrl}/treatments` },
+          { name: "Treatments", url: `${siteUrl}/treatments/` },
         ]}
       />
       <section className="editorial-page-hero">

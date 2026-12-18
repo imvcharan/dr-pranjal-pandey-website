@@ -382,6 +382,85 @@
   font-weight: 700;
 }
 
+.sidebarForm {
+  gap: 14px;
+}
+
+.sidebarForm .fieldGrid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 13px;
+}
+
+.sidebarForm .field {
+  gap: 6px;
+  font-size: 11px;
+}
+
+.sidebarForm .field input,
+.sidebarForm .field select {
+  min-height: 40px;
+  font-size: 12px;
+}
+
+.sidebarForm .modeField legend {
+  font-size: 11px;
+}
+
+.sidebarForm .modeOptions {
+  gap: 6px;
+}
+
+.sidebarForm .modeOption {
+  min-height: 47px;
+  padding: 6px;
+}
+
+.sidebarForm .modeOption span {
+  font-size: 10px;
+}
+
+.sidebarForm .modeOption small {
+  font-size: 9px;
+}
+
+.sidebarForm .consent {
+  gap: 8px;
+  font-size: 10px;
+}
+
+.sidebarForm .submit {
+  min-height: 45px;
+  padding-inline: 12px;
+  font-size: 12px;
+}
+
+.sidebarForm .disclaimer {
+  margin-top: -5px;
+  font-size: 10px;
+}
+
+.sidebarForm .error {
+  padding: 9px 10px;
+  font-size: 11px;
+}
+
+.sidebarSuccess {
+  padding: 19px 16px;
+}
+
+.sidebarSuccess h2 {
+  font-size: 21px;
+}
+
+.sidebarSuccess p {
+  font-size: 12px;
+}
+
+.sidebarSuccess a {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 @media (max-width: 760px) {
   .container {
     width: min(100% - 30px, 580px);

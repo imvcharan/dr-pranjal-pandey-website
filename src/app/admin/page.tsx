@@ -4,7 +4,7 @@ import {
 } from "@/app/admin/actions";
 import { DeleteEntryForm } from "@/app/admin/delete-entry-form";
 import { BulkActions } from "@/app/admin/bulk-actions";
-import { requireEditor } from "@/lib/admin-auth";
+import { requireAdmin } from "@/lib/admin-auth";
 import {
   listAdminEditorialEntries,
   type EditorialAdminFilters,
@@ -32,7 +32,7 @@ function formatDate(value: string) {
 export default async function AdminDashboardPage({
   searchParams,
 }: PageProps<"/admin">) {
-  await requireEditor();
+  await requireAdmin();
   if (!hasDatabaseConfiguration()) {
     return (
       <main className={styles.content}>

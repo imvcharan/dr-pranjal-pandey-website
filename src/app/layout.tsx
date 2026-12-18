@@ -2,42 +2,43 @@ import type { Metadata } from "next";
 import { FloatingContact } from "@/components/floating-contact";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { getSitePageBySlug } from "@/lib/editorial-content";
+import { getEditorialMetadata } from "@/lib/editorial-seo";
 import "./globals.css";
 
 const siteUrl = "https://www.drpranjal.com";
+const homePage = getSitePageBySlug("home");
+const homeMetadata = homePage ? getEditorialMetadata(homePage) : {};
+const homeTitle =
+  homePage?.seoTitle ??
+  "Best Neurosurgeon in Delhi | Dr. Pranjal Pandey | Brain & Spine Specialist";
+const homeDescription =
+  homePage?.metaDescription ??
+  "Looking for the best neurosurgeon in Delhi NCR? Dr. Pranjal Pandey offers expert care for spine and brain disorders with years of surgical experience.";
 
 export const metadata: Metadata = {
+  ...homeMetadata,
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Dr. Pranjal Pandey | Neurosurgeon in New Delhi",
+    default: homeTitle,
     template: "%s | Dr. Pranjal Pandey",
   },
-  description:
-    "Consult Dr. Pranjal Pandey, neurosurgeon in Saket, New Delhi, for specialist brain, spine and nerve care. Call to enquire about an appointment.",
-  alternates: {
-    canonical: "/",
-  },
+  description: homeDescription,
   openGraph: {
-    title: "Dr. Pranjal Pandey | Neurosurgeon in New Delhi",
-    description:
-      "Specialist brain and spine care in New Delhi, guided by experience and a patient-first approach.",
+    ...homeMetadata.openGraph,
+    title: homePage?.ogTitle ?? homeTitle,
+    description: homePage?.ogDescription ?? homeDescription,
     url: siteUrl,
-    siteName: "Dr. Pranjal Pandey",
-    locale: "en_IN",
+    siteName: homePage?.ogSiteName ?? "Dr. Pranjal Pandey",
+    locale: homePage?.ogLocale ?? "en_US",
     type: "website",
-    images: [
-      {
-        url: "/images/hero-surgical-care-poster.jpg",
-        alt: "Dr. Pranjal Pandey - specialist brain and spine care in New Delhi",
-      },
-    ],
+    images: homeMetadata.openGraph?.images,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Dr. Pranjal Pandey | Neurosurgeon in New Delhi",
-    description:
-      "Specialist brain and spine care in Saket, New Delhi. Contact Dr. Pranjal Pandey's clinic to ask about an appointment.",
-    images: ["/images/hero-surgical-care-poster.jpg"],
+    title: homePage?.ogTitle ?? homeTitle,
+    description: homePage?.ogDescription ?? homeDescription,
+    images: homeMetadata.twitter?.images,
   },
 };
 
@@ -49,7 +50,7 @@ const physicianJsonLd = {
       "@id": `${siteUrl}/#website`,
       url: siteUrl,
       name: "Dr. Pranjal Pandey",
-      inLanguage: "en-IN",
+      inLanguage: "en-US",
       publisher: { "@id": `${siteUrl}/#physician` },
     },
     {
@@ -79,7 +80,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en-IN">
+    <html lang={homePage?.ogLocale?.replace("_", "-") ?? "en-IN"}>
       <body>
         <script
           type="application/ld+json"

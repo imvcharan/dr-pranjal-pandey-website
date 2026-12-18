@@ -169,6 +169,7 @@ function parseEditorialRevisionSnapshot(value: unknown): EditorialEntryInput {
 
 function mapEditorialRow(row: EditorialRow): EditorialEntry {
   const isPost = row.type === "POST";
+  const importedEntry = editorialEntries.find((entry) => entry.slug === row.slug);
   const rawContent = parseJsonColumn(row.content, "content");
   if (!Array.isArray(rawContent)) {
     throw new Error(`Invalid editorial entry "${row.slug}": content must be a list.`);
@@ -178,11 +179,36 @@ function mapEditorialRow(row: EditorialRow): EditorialEntry {
     id: row.id,
     slug: row.slug,
     title: row.title,
-    ...(row.seo_title ? { seoTitle: row.seo_title } : {}),
-    ...(row.meta_description ? { metaDescription: row.meta_description } : {}),
+    ...(row.seo_title || importedEntry?.seoTitle
+      ? { seoTitle: row.seo_title || importedEntry?.seoTitle }
+      : {}),
+    ...(row.meta_description || importedEntry?.metaDescription
+      ? { metaDescription: row.meta_description || importedEntry?.metaDescription }
+      : {}),
+    ...(importedEntry?.canonicalPath
+      ? { canonicalPath: importedEntry.canonicalPath }
+      : {}),
+    ...(importedEntry?.ogTitle ? { ogTitle: importedEntry.ogTitle } : {}),
+    ...(importedEntry?.ogDescription
+      ? { ogDescription: importedEntry.ogDescription }
+      : {}),
+    ...(importedEntry?.ogLocale ? { ogLocale: importedEntry.ogLocale } : {}),
+    ...(importedEntry?.ogType ? { ogType: importedEntry.ogType } : {}),
+    ...(importedEntry?.ogImage !== undefined
+      ? { ogImage: importedEntry.ogImage }
+      : {}),
+    ...(importedEntry?.twitterCard
+      ? { twitterCard: importedEntry.twitterCard }
+      : {}),
+    ...(importedEntry?.robotsIndex !== undefined
+      ? { robotsIndex: importedEntry.robotsIndex }
+      : {}),
+    ...(importedEntry?.robotsFollow !== undefined
+      ? { robotsFollow: importedEntry.robotsFollow }
+      : {}),
     ...(row.focus_keyword ? { focusKeyword: row.focus_keyword } : {}),
     date: row.published_on.slice(0, 10),
-    publishedAtUtc: row.published_at_utc ?? undefined,
+    publishedAtUtc: importedEntry?.publishedAtUtc ?? row.published_at_utc ?? undefined,
     publicationTimezone: row.publication_timezone,
     excerpt: row.excerpt,
     featuredImage: parseEditorialImage(
@@ -193,7 +219,7 @@ function mapEditorialRow(row: EditorialRow): EditorialEntry {
       parseEditorialContentNode(node, `editorial_entries.${row.slug}.content[${index}]`),
     ),
     published: Boolean(row.published),
-    updatedAt: row.updated_at,
+    updatedAt: importedEntry?.updatedAt ?? row.updated_at,
   };
 
   if (isPost) {
@@ -836,9 +862,13 @@ export async function restoreEditorialRevision(
   }
 }
 
-export async function listAdminAuditLog(limit = 100) {
+async function queryAdminAuditLog(
+  limit: number,
+  actorEmail?: string,
+) {
   await io();
   const safeLimit = Math.min(Math.max(1, Math.floor(limit)), 250);
+  const whereClause = actorEmail ? "WHERE actor_email = ?" : "";
   const [rows] = await getMysqlPool().query<Array<RowDataPacket & {
     id: number;
     actor_email: string;
@@ -850,7 +880,9 @@ export async function listAdminAuditLog(limit = 100) {
   }>>(
     `SELECT id, actor_email, action, entity_type, entity_id, details,
       DATE_FORMAT(created_at, '%Y-%m-%dT%H:%i:%sZ') AS created_at
-    FROM admin_audit_log ORDER BY created_at DESC, id DESC LIMIT ${safeLimit}`,
+    FROM admin_audit_log ${whereClause}
+    ORDER BY created_at DESC, id DESC LIMIT ${safeLimit}`,
+    actorEmail ? [actorEmail] : [],
   );
   return rows.map((row) => ({
     id: Number(row.id),
@@ -861,6 +893,14 @@ export async function listAdminAuditLog(limit = 100) {
     details: parseJsonColumn(row.details, "audit.details"),
     createdAt: row.created_at,
   }));
+}
+
+export function listAdminAuditLog(limit = 100) {
+  return queryAdminAuditLog(limit);
+}
+
+export function listAdminAuditLogForActor(actorEmail: string, limit = 100) {
+  return queryAdminAuditLog(limit, actorEmail);
 }
 
 export function contentToPlainText(nodes: EditorialContentNode[]): string {

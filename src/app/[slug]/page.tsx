@@ -6,12 +6,13 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { BreadcrumbJsonLd } from "@/components/breadcrumb-json-ld";
 import { EditorialRelatedCarousel } from "@/components/editorial-related-carousel";
-import type { EditorialContentNode } from "@/lib/editorial-content";
+import { EditorialTableOfContents } from "@/components/editorial-table-of-contents";
 import {
   EditorialContent,
   getEditorialHeadings,
 } from "@/components/editorial-content";
 import { SiteLoading } from "@/components/site-loading";
+import { AppointmentForm } from "@/app/appointments/appointment-form";
 import { editorialEntries } from "@/lib/editorial-content";
 import {
   findPublishedEntryBySlug,
@@ -21,6 +22,7 @@ import {
 import { partitionRelatedEntries } from "@/lib/editorial-workflows.mjs";
 import { contactDetails } from "@/lib/site-content";
 import { stripFullStopsFromHeading } from "@/lib/heading-text";
+import { getEditorialMetadata } from "@/lib/editorial-seo";
 
 const siteUrl = "https://www.drpranjal.com";
 
@@ -30,43 +32,6 @@ type EditorialPageProps = {
 
 export function generateStaticParams() {
   return editorialEntries.map((entry) => ({ slug: entry.slug }));
-}
-
-function getPlainText(nodes: EditorialContentNode[]): string {
-  return nodes
-    .map((node) =>
-      node.type === "text" ? node.text : getPlainText(node.children),
-    )
-    .join(" ");
-}
-
-function getFirstInlineImage(nodes: EditorialContentNode[]): string | undefined {
-  for (const node of nodes) {
-    if (node.type !== "element") {
-      continue;
-    }
-    if (node.tag === "img" && node.attributes.src) {
-      return node.attributes.src;
-    }
-    const childImage = getFirstInlineImage(node.children);
-    if (childImage) {
-      return childImage;
-    }
-  }
-  return undefined;
-}
-
-function createMetaDescription(value: string) {
-  const description = value
-    .replace(/\s+/g, " ")
-    .replace(/\s*(?:\[\u2026\]|\u2026|\.{3})\s*$/u, "")
-    .trim();
-  if (description.length <= 160) {
-    return description;
-  }
-  const shortened = description.slice(0, 157);
-  const wordBoundary = shortened.lastIndexOf(" ");
-  return `${shortened.slice(0, wordBoundary > 0 ? wordBoundary : shortened.length).trimEnd()}...`;
 }
 
 function toIsoDateTime(value: string) {
@@ -176,69 +141,7 @@ export async function generateMetadata({
   if (!entry) {
     return {};
   }
-
-  const canonical = `/${entry.slug}`;
-  const preferredTitle = (
-    entry.seoTitle?.trim() ||
-    entry.title.replace(
-      /\s+[–—-]\s+(?:consult|complete guide)\s+(?:by\s+)?dr\.?\s+pranjal pandey\s*$/i,
-      "",
-    )
-  ).trim();
-  const title = /\bdr\.?\s+pranjal pandey\b/i.test(preferredTitle)
-    ? preferredTitle
-    : `${preferredTitle} | Dr. Pranjal Pandey`;
-  const plainText = getPlainText(entry.content);
-  const wordCount = plainText.trim().split(/\s+/).filter(Boolean).length;
-  const shortTreatmentDescription =
-    entry.type === "treatment" && wordCount < 300
-      ? `Read an overview of ${entry.title.replace(/\s+Delhi(?:\s+NCR)?$/i, "")}: key considerations and questions to discuss with a qualified neurosurgeon in Delhi.`
-      : undefined;
-  const description = createMetaDescription(
-    entry.metaDescription?.trim() ||
-      shortTreatmentDescription ||
-      entry.excerpt ||
-      plainText,
-  );
-  const socialImage = entry.featuredImage
-    ? {
-        url: `${siteUrl}${entry.featuredImage.src}`,
-        alt: entry.featuredImage.alt,
-        width: entry.featuredImage.width,
-        height: entry.featuredImage.height,
-      }
-    : {
-        url: `${siteUrl}${getFirstInlineImage(entry.content) ?? "/images/site-content/what-can-be-the-advanced-care-for-your-brain-spine-1024x576-e7780ac33f.jpg"}`,
-        alt: `${entry.title} - Dr. Pranjal Pandey`,
-      };
-  return {
-    title: { absolute: title },
-    description,
-    alternates: { canonical },
-    openGraph: {
-      title,
-      description,
-      url: `${siteUrl}${canonical}`,
-      siteName: "Dr. Pranjal Pandey",
-      locale: "en_IN",
-      type: entry.type === "post" ? "article" : "website",
-      images: [socialImage],
-      ...(entry.type === "post"
-        ? {
-            publishedTime: toIsoDateTime(entry.publishedAtUtc ?? entry.date),
-            modifiedTime: toIsoDateTime(entry.updatedAt ?? entry.date),
-            authors: [siteUrl],
-            section: entry.category,
-          }
-        : {}),
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: [socialImage],
-    },
-  };
+  return getEditorialMetadata(entry);
 }
 
 function containsImage(nodes: Parameters<typeof EditorialContent>[0]["nodes"], src: string): boolean {
@@ -369,25 +272,7 @@ async function EditorialDetailContent({ params }: EditorialPageProps) {
       <section className="editorial-reading-section" aria-label="Article and care information">
         <div className="container editorial-reading-layout">
           <aside className="editorial-reading-sidebar editorial-reading-sidebar-left">
-            <details className="editorial-toc-card" open>
-              <summary>
-                <span className="editorial-sidebar-eyebrow">Reading guide</span>
-                <strong>On this page</strong>
-              </summary>
-              <nav className="editorial-toc" aria-label="Table of contents">
-                <a href="#article-overview">Overview</a>
-                {editorialHeadings.headings.map((heading) => (
-                  <a
-                    className={heading.level === 3 ? "editorial-toc-subheading" : undefined}
-                    href={`#${heading.id}`}
-                    key={heading.id}
-                  >
-                    {heading.title}
-                  </a>
-                ))}
-                <a href="#important-medical-note">Important note</a>
-              </nav>
-            </details>
+            <EditorialTableOfContents headings={editorialHeadings.headings} />
             <div className="editorial-guide-details">
               <p className="editorial-sidebar-eyebrow">Guide details</p>
               <strong>{blogPost ? "Health article" : "Treatment guide"}</strong>
@@ -428,7 +313,9 @@ async function EditorialDetailContent({ params }: EditorialPageProps) {
             </aside>
           </article>
 
-          <aside className="editorial-reading-sidebar editorial-reading-sidebar-right">
+          <aside
+            className={`editorial-reading-sidebar editorial-reading-sidebar-right${blogPost ? "" : " editorial-reading-sidebar-booking"}`}
+          >
             <div className="editorial-consultation-card">
               <p className="editorial-sidebar-eyebrow">Personal guidance</p>
               <h2>Questions about your next step?</h2>
@@ -462,6 +349,27 @@ async function EditorialDetailContent({ params }: EditorialPageProps) {
                 <span>{contactDetails.address}</span>
               </div>
             </div>
+            {!blogPost ? (
+              <section className="editorial-appointment-card" aria-labelledby="editorial-appointment-title">
+                <header className="editorial-appointment-card-header">
+                  <span className="editorial-appointment-card-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                      <rect x="3.5" y="5.5" width="17" height="15" rx="2.5" />
+                      <path d="M7.5 3.5v4M16.5 3.5v4M3.5 10h17M8 14h3M8 17h7" />
+                    </svg>
+                  </span>
+                  <div>
+                    <p className="editorial-sidebar-eyebrow">Take the next step</p>
+                    <h2 id="editorial-appointment-title">Request an appointment</h2>
+                  </div>
+                  <p>
+                    Share a preferred time and the clinic will call to discuss
+                    availability before confirming your visit.
+                  </p>
+                </header>
+                <AppointmentForm variant="sidebar" />
+              </section>
+            ) : null}
             {sidebarEntries.length > 0 ? (
               <section className="editorial-related-sidebar" aria-labelledby="related-sidebar-title">
                 <p className="editorial-sidebar-eyebrow">Keep exploring</p>

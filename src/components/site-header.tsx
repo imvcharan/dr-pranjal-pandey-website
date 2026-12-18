@@ -11,7 +11,7 @@ export function SiteHeader() {
           <span className="header-topbar-note">SAKET · NEW DELHI</span>
           <a href={`tel:${contactDetails.phoneTel}`}>
             <span aria-hidden="true">↗</span>
-            Call {contactDetails.phoneDisplay}
+            Call <strong className="header-topbar-number">{contactDetails.phoneDisplay}</strong>
           </a>
         </div>
       </div>
@@ -34,7 +34,7 @@ export function SiteHeader() {
         <nav className="desktop-nav" aria-label="Main navigation">
           <SiteNavigationLinks />
         </nav>
-        <Link className="header-appointment" href="/appointments">
+        <Link className="header-appointment" href="/contact-us">
           <span className="appointment-calendar" aria-hidden="true">▦</span>
           Book appointment
         </Link>
@@ -46,7 +46,7 @@ export function SiteHeader() {
           </summary>
           <nav aria-label="Mobile navigation">
             <SiteNavigationLinks />
-            <Link className="mobile-call" href="/appointments">
+            <Link className="mobile-call" href="/contact-us">
               Request an appointment
             </Link>
             <a className="mobile-call" href={`tel:${contactDetails.phoneTel}`}>

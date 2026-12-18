@@ -10,7 +10,8 @@
     "test": "node --test",
     "db:migrate": "node scripts/migrate.mjs",
     "db:seed": "node scripts/seed-editorial.mjs",
-    "db:setup": "npm run db:migrate && npm run db:seed"
+    "db:setup": "npm run db:migrate && npm run db:seed",
+    "content:sync": "node scripts/sync-wordpress-editorial.mjs"
   },
   "dependencies": {
     "mysql2": "^3.27.0",

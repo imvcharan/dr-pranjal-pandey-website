@@ -4,11 +4,13 @@ import { contactDetails } from "@/lib/site-content";
 
 const footerLinks = [
   { label: "Home", href: "/" },
-  { label: "About", href: "/about" },
+  { label: "About", href: "/about-us" },
   { label: "Treatments", href: "/treatments/" },
+  { label: "FAQs", href: "/faqs" },
+  { label: "Patient Stories", href: "/patient-stories" },
   { label: "Blog", href: "/blog/" },
   { label: "Gallery", href: "/gallery/" },
-  { label: "Expertise", href: "/about#expertise" },
+  { label: "Expertise", href: "/about-us#expertise" },
 ];
 
 type ContactIconKind = "location" | "email" | "phone";
@@ -90,7 +92,7 @@ export function SiteFooter() {
         </div>
         <div className="footer-appointment">
           <p>Ready to discuss your next step?</p>
-          <Link className="button button-cyan" href="/appointments">
+          <Link className="button button-cyan" href="/contact-us">
             Book appointment <span aria-hidden="true">↗</span>
           </Link>
         </div>

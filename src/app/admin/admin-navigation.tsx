@@ -5,7 +5,13 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import styles from "./admin.module.scss";
 
-export function AdminNavigation({ showTeam }: { showTeam: boolean }) {
+export function AdminNavigation({
+  showTeam,
+  pendingAppointments,
+}: {
+  showTeam: boolean;
+  pendingAppointments: number | null;
+}) {
   const pathname = usePathname();
   const [hash, setHash] = useState("");
 
@@ -26,6 +32,14 @@ export function AdminNavigation({ showTeam }: { showTeam: boolean }) {
       <Link href="/admin" aria-current={overviewActive ? "page" : undefined}>Overview</Link>
       <Link href="/admin/appointments" aria-current={appointmentsActive ? "page" : undefined}>
         Appointments
+        {pendingAppointments ? (
+          <span
+            className={styles.navigationBadge}
+            aria-label={`${pendingAppointments} new appointment requests`}
+          >
+            {pendingAppointments > 99 ? "99+" : pendingAppointments}
+          </span>
+        ) : null}
       </Link>
       <Link
         href="/admin#entry-list-heading"
@@ -49,6 +63,12 @@ export function AdminNavigation({ showTeam }: { showTeam: boolean }) {
           </Link>
           <Link href="/admin/activity" aria-current={pathname.startsWith("/admin/activity") ? "page" : undefined}>
             Activity
+          </Link>
+          <Link href="/admin/superadmin" aria-current={pathname.startsWith("/admin/superadmin") ? "page" : undefined}>
+            Superadmin
+          </Link>
+          <Link href="/admin/account" aria-current={pathname.startsWith("/admin/account") ? "page" : undefined}>
+            Account and security
           </Link>
         </>
       ) : null}

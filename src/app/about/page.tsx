@@ -2,6 +2,9 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { BreadcrumbJsonLd } from "@/components/breadcrumb-json-ld";
+import { LegacySourceContent } from "@/components/legacy-source-content";
+import { getSitePageBySlug } from "@/lib/editorial-content";
+import { getEditorialMetadata } from "@/lib/editorial-seo";
 import { stripFullStopsFromHeading } from "@/lib/heading-text";
 import {
   careAreas,
@@ -13,35 +16,38 @@ import {
 import styles from "./about.module.scss";
 
 const siteUrl = "https://www.drpranjal.com";
+const sourcePage = getSitePageBySlug("about-us");
 
-export const metadata: Metadata = {
-  title: "About Dr. Pranjal Pandey | Neurosurgeon in New Delhi",
-  description:
-    "Learn about Dr. Pranjal Pandey's neurosurgical training, areas of expertise and approach to brain, spine and nerve care in Saket, New Delhi.",
-  alternates: { canonical: "/about" },
-  openGraph: {
-    title: "About Dr. Pranjal Pandey",
-    description:
-      "Explore Dr. Pranjal Pandey's training, clinical focus and approach to neurosurgical care in New Delhi.",
-    url: `${siteUrl}/about`,
-    siteName: "Dr. Pranjal Pandey",
-    locale: "en_IN",
-    type: "profile",
-    images: [
-      {
-        url: `${siteUrl}/images/dr-pranjal-pandey.png`,
-        alt: "Dr. Pranjal Pandey, neurosurgeon in New Delhi",
+export const metadata: Metadata = sourcePage
+  ? getEditorialMetadata(sourcePage)
+  : {
+      title: "About the Neurosurgeon in New Delhi",
+      description:
+        "Learn about Dr. Pranjal Pandey's neurosurgical training, areas of expertise and approach to brain, spine and nerve care in Saket, New Delhi.",
+      alternates: { canonical: "/about-us/" },
+      openGraph: {
+        title: "About Dr. Pranjal Pandey",
+        description:
+          "Explore Dr. Pranjal Pandey's training, clinical focus and approach to neurosurgical care in New Delhi.",
+        url: `${siteUrl}/about-us/`,
+        siteName: "Dr. Pranjal Pandey",
+        locale: "en_IN",
+        type: "profile",
+        images: [
+          {
+            url: `${siteUrl}/images/dr-pranjal-pandey.png`,
+            alt: "Dr. Pranjal Pandey, neurosurgeon in New Delhi",
+          },
+        ],
       },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "About Dr. Pranjal Pandey",
-    description:
-      "Learn about Dr. Pranjal Pandey's neurosurgical training and areas of clinical focus.",
-    images: [`${siteUrl}/images/dr-pranjal-pandey.png`],
-  },
-};
+      twitter: {
+        card: "summary_large_image",
+        title: "About Dr. Pranjal Pandey",
+        description:
+          "Learn about Dr. Pranjal Pandey's neurosurgical training and areas of clinical focus.",
+        images: [`${siteUrl}/images/dr-pranjal-pandey.png`],
+      },
+    };
 
 export default function AboutPage() {
   return (
@@ -49,7 +55,7 @@ export default function AboutPage() {
       <BreadcrumbJsonLd
         items={[
           { name: "Home", url: siteUrl },
-          { name: "About", url: `${siteUrl}/about` },
+          { name: "About Us", url: `${siteUrl}/about-us` },
         ]}
       />
 
@@ -58,7 +64,7 @@ export default function AboutPage() {
           <nav className={styles.breadcrumb} aria-label="Breadcrumb">
             <Link href="/">Home</Link>
             <span aria-hidden="true">/</span>
-            <span aria-current="page">About</span>
+            <span aria-current="page">About Us</span>
           </nav>
 
           <div className={styles.heroGrid}>
@@ -75,7 +81,7 @@ export default function AboutPage() {
                 available reports and discussing appropriate next steps.
               </p>
               <div className={styles.heroActions}>
-                <Link className="button button-cyan" href="/appointments">
+                <Link className="button button-cyan" href="/contact-us">
                   Request an appointment <span aria-hidden="true">↗</span>
                 </Link>
                 <Link className={styles.textLink} href="/treatments">
@@ -233,7 +239,7 @@ export default function AboutPage() {
               <address>{contactDetails.address}</address>
             </div>
             <div className={styles.contactActions}>
-              <Link className="button button-cyan" href="/appointments">
+              <Link className="button button-cyan" href="/contact-us">
                 Request an appointment <span aria-hidden="true">↗</span>
               </Link>
               <a href={`tel:${contactDetails.phoneTel}`}>
@@ -249,6 +255,7 @@ export default function AboutPage() {
           </nav>
         </div>
       </section>
+      <LegacySourceContent slug="about-us" omitImages />
     </main>
   );
 }

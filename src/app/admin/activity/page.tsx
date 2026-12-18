@@ -1,11 +1,11 @@
-import { requireSuperadmin } from "@/lib/admin-auth";
+import { requireAdmin } from "@/lib/admin-auth";
 import { listAdminAuditLog } from "@/lib/editorial-data";
 import styles from "../admin.module.scss";
 
 export const instant = false;
 
 export default async function AdminActivityPage() {
-  await requireSuperadmin();
+  await requireAdmin();
   const events = await listAdminAuditLog(200);
   return (
     <main className={styles.content}>
@@ -13,7 +13,7 @@ export default async function AdminActivityPage() {
         <div>
           <p className={styles.eyebrow}>Security and accountability</p>
           <h1>Activity log</h1>
-          <p className={styles.subheading}>Recent account and content changes.</p>
+          <p className={styles.subheading}>Recent sign-ins, account changes, and workspace activity.</p>
         </div>
       </header>
       <section className={styles.panel}>

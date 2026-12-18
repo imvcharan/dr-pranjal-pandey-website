@@ -4,7 +4,7 @@ import {
   createEditorialMedia,
   EditorialMediaInputError,
 } from "@/lib/editorial-media";
-import { requireEditor } from "@/lib/admin-auth";
+import { requireAdmin } from "@/lib/admin-auth";
 import { getDatabaseFailureMessage } from "@/lib/mysql";
 import type { EditorialImage } from "@/lib/editorial-content";
 
@@ -17,7 +17,7 @@ export async function uploadEditorialMediaAction(
   _previousState: MediaUploadState,
   formData: FormData,
 ): Promise<MediaUploadState> {
-  const actor = await requireEditor();
+  const actor = await requireAdmin();
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) {
     return { error: "Choose an image to upload." };

@@ -8,9 +8,11 @@ const navigation = [
   { label: "Home", href: "/" },
   { label: "Treatments", href: "/treatments/" },
   { label: "Blog", href: "/blog/" },
+  { label: "FAQs", href: "/faqs" },
+  { label: "Patient Stories", href: "/patient-stories" },
   { label: "Gallery", href: "/gallery/" },
-  { label: "About", href: "/about" },
-  { label: "Contact", href: "/appointments" },
+  { label: "About", href: "/about-us" },
+  { label: "Contact", href: "/contact-us" },
 ];
 
 function NavigationLinkList({ pathname }: { pathname: string | null }) {
@@ -28,6 +30,12 @@ function NavigationLinkList({ pathname }: { pathname: string | null }) {
             key={item.label}
             className={isActive ? "active" : undefined}
             aria-current={isActive ? "page" : undefined}
+            onClick={(event) => {
+              const mobileMenu = event.currentTarget.closest("details.mobile-navigation");
+              if (mobileMenu instanceof HTMLDetailsElement) {
+                mobileMenu.open = false;
+              }
+            }}
           >
             {item.label}
           </Link>

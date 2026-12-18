@@ -1,14 +1,20 @@
 import type { Metadata } from "next";
+import { LegacySourceContent } from "@/components/legacy-source-content";
+import { getSitePageBySlug } from "@/lib/editorial-content";
+import { getEditorialMetadata } from "@/lib/editorial-seo";
 import { AppointmentForm } from "./appointment-form";
 import styles from "./appointments.module.scss";
 
-export const metadata: Metadata = {
-  title: "Request an Appointment",
-  description:
-    "Request an in-person or online consultation with Dr. Pranjal Pandey in New Delhi. The clinic will contact you to confirm availability.",
-  alternates: { canonical: "/appointments" },
-  robots: { index: false, follow: false },
-};
+const sourcePage = getSitePageBySlug("contact-us");
+
+export const metadata: Metadata = sourcePage
+  ? getEditorialMetadata(sourcePage)
+  : {
+      title: "Contact Dr. Pranjal Pandey | Book Appointment with Neurosurgeon in Delhi",
+      description:
+        "Need expert care for spine or brain issues? Contact Dr. Pranjal Pandey – top neurosurgeon in Delhi. Book your consultation online or visit the clinic.",
+      alternates: { canonical: "/contact-us/" },
+    };
 
 export default function AppointmentsPage() {
   return (
@@ -45,6 +51,7 @@ export default function AppointmentsPage() {
           </aside>
         </div>
       </div>
+      <LegacySourceContent slug="contact-us" omitImages />
     </main>
   );
 }

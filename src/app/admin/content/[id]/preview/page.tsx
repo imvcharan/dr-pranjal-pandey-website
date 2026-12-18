@@ -5,7 +5,7 @@ import {
   EditorialContent,
   getEditorialHeadings,
 } from "@/components/editorial-content";
-import { requireEditor } from "@/lib/admin-auth";
+import { requireAdmin } from "@/lib/admin-auth";
 import { findEntryById } from "@/lib/editorial-data";
 import { stripFullStopsFromHeading } from "@/lib/heading-text";
 import styles from "@/app/admin/admin.module.scss";
@@ -15,7 +15,7 @@ export const instant = false;
 export default async function EditorialPreviewPage({
   params,
 }: PageProps<"/admin/content/[id]/preview">) {
-  await requireEditor();
+  await requireAdmin();
   const { id } = await params;
   const entry = await findEntryById(id);
   if (!entry) {

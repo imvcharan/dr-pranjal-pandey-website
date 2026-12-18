@@ -7,10 +7,13 @@ import styles from "../admin.module.scss";
 export const instant = false;
 
 export default async function AdminLoginPage({
+  searchParams,
 }: PageProps<"/admin/login">) {
   if (await getCurrentAdmin()) {
     redirect("/admin");
   }
+  const params = await searchParams;
+  const notice = Array.isArray(params.notice) ? params.notice[0] : params.notice;
 
   const adminPassword = process.env.SUPERADMIN_PASSWORD;
   const sessionSecret = process.env.ADMIN_SESSION_SECRET;
@@ -28,8 +31,13 @@ export default async function AdminLoginPage({
     <main className={styles.loginWrap}>
       <section className={styles.loginCard}>
         <p className={styles.eyebrow}>Restricted workspace</p>
-        <h1>Superadmin sign in</h1>
-        <p>Use the credentials configured in your local environment.</p>
+        <h1>Workspace sign in</h1>
+        <p>Sign in with your admin account to manage the clinic workspace.</p>
+        {notice === "password-changed" ? (
+          <p className={styles.notice} role="status">
+            Password updated. Sign in again with your new password.
+          </p>
+        ) : null}
         {!configured ? (
           <div className={styles.loginAlert}>
             Set SUPERADMIN_EMAIL, SUPERADMIN_PASSWORD and ADMIN_SESSION_SECRET in .env.local.

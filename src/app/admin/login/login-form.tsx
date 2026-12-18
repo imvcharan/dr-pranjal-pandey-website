@@ -18,9 +18,18 @@ export function LoginForm({ configured }: { configured: boolean }) {
         <input name="password" type="password" autoComplete="current-password" required />
       </label>
       {state.error ? <p className={styles.loginAlert} role="alert">{state.error}</p> : null}
-      <button className={styles.primaryButton} type="submit" disabled={!configured || pending}>
-        {pending ? "Checking credentials..." : "Sign in securely"}
+      <button
+        className={`${styles.primaryButton} ${styles.loginSubmit}`}
+        type="submit"
+        disabled={!configured || pending}
+        aria-busy={pending}
+      >
+        {pending ? <span className={styles.loginSpinner} aria-hidden="true" /> : null}
+        {pending ? "Signing in securely…" : "Sign in securely"}
       </button>
+      <p className={styles.helpText}>
+        Forgot your password? Ask another workspace admin to reset your account.
+      </p>
     </form>
   );
 }
