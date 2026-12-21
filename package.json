@@ -10,7 +10,7 @@
     "test": "node --test",
     "db:migrate": "node scripts/migrate.mjs",
     "db:seed": "node scripts/seed-editorial.mjs",
-    "db:setup": "npm run db:migrate && npm run db:seed",
+    "db:setup": "npm run db:migrate && npm run db:seed && npm run content:import-treatments",
     "content:sync": "node scripts/sync-wordpress-editorial.mjs",
     "content:import-treatments": "node scripts/import-treatment-document.mjs"
   },

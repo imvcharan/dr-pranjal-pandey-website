@@ -14,6 +14,9 @@ const wordpressContent = JSON.parse(
     "utf8",
   ),
 );
+const packageConfiguration = JSON.parse(
+  await readFile(new URL("../package.json", import.meta.url), "utf8"),
+);
 
 const sectionKeys = [
   "treatment-overview",
@@ -94,6 +97,14 @@ test("treatment entries have unique, patient-focused hero introductions", () => 
         ),
     ),
   );
+});
+
+test("database setup imports structured treatment content after migrations and seeding", () => {
+  assert.deepEqual(packageConfiguration.scripts["db:setup"].split(" && "), [
+    "npm run db:migrate",
+    "npm run db:seed",
+    "npm run content:import-treatments",
+  ]);
 });
 
 test("DOCX structure retains authored lists and recovery timeline tables", () => {
