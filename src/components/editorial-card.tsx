@@ -14,7 +14,7 @@ export function EditorialCard({
   title: string;
   excerpt: string;
   image: EditorialImage | null;
-  label: string;
+  label?: string;
   date?: string;
 }) {
   return (
@@ -35,10 +35,12 @@ export function EditorialCard({
         )}
       </span>
       <span className="editorial-card-copy">
-        <span className="editorial-card-meta">
-          <span>{label}</span>
-          {date ? <time dateTime={date}>{date}</time> : null}
-        </span>
+        {label || date ? (
+          <span className="editorial-card-meta">
+            {label ? <span>{label}</span> : null}
+            {date ? <time dateTime={date}>{date}</time> : null}
+          </span>
+        ) : null}
         <strong>{title}</strong>
         <span className="editorial-card-excerpt">{excerpt}</span>
         <span className="editorial-card-link">Explore <span aria-hidden="true">↗</span></span>

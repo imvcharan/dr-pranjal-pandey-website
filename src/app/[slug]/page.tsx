@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { BreadcrumbJsonLd } from "@/components/breadcrumb-json-ld";
 import { EditorialRelatedCarousel } from "@/components/editorial-related-carousel";
+import { TreatmentDetailPage } from "@/components/treatment-detail-page";
 import { EditorialTableOfContents } from "@/components/editorial-table-of-contents";
 import {
   EditorialContent,
@@ -21,8 +22,12 @@ import {
 } from "@/lib/editorial-data";
 import { partitionRelatedEntries } from "@/lib/editorial-workflows.mjs";
 import { contactDetails } from "@/lib/site-content";
-import { stripFullStopsFromHeading } from "@/lib/heading-text";
+import {
+  stripFullStopsFromHeading,
+  toSentenceCaseHeading,
+} from "@/lib/heading-text";
 import { getEditorialMetadata } from "@/lib/editorial-seo";
+import { getTreatmentHeroImage } from "@/lib/treatment-hero-images";
 
 const siteUrl = "https://www.drpranjal.com";
 
@@ -99,6 +104,7 @@ function getRelatedEntries(
   current: EditorialSummary,
   entries: EditorialSummary[],
   limit: number,
+  fillLimit = false,
 ) {
   const currentTerms = getRelatedTerms(current);
   const currentTopicGroups = getRelatedTopicGroupIndexes(current);
@@ -123,14 +129,19 @@ function getRelatedEntries(
         right.score - left.score ||
         left.entry.title.localeCompare(right.entry.title),
     );
-  return ranked
-    .filter((item) =>
-      currentTopicGroups.length > 0
-        ? item.hasSharedTopic
-        : item.score >= 6,
-    )
-    .slice(0, limit)
-    .map((item) => item.entry);
+  const relevant = ranked.filter((item) =>
+    currentTopicGroups.length > 0
+      ? item.hasSharedTopic
+      : item.score >= 6,
+  );
+  const relevantSlugs = new Set(relevant.map((item) => item.entry.slug));
+  const selected = fillLimit
+    ? [
+        ...relevant,
+        ...ranked.filter((item) => !relevantSlugs.has(item.entry.slug)),
+      ]
+    : relevant;
+  return selected.slice(0, limit).map((item) => item.entry);
 }
 
 export async function generateMetadata({
@@ -141,7 +152,17 @@ export async function generateMetadata({
   if (!entry) {
     return {};
   }
-  return getEditorialMetadata(entry);
+  return getEditorialMetadata(
+    entry.type === "treatment"
+      ? {
+          ...entry,
+          ogImage: getTreatmentHeroImage(
+            entry.slug,
+            entry.ogImage ?? entry.featuredImage,
+          ),
+        }
+      : entry,
+  );
 }
 
 function containsImage(nodes: Parameters<typeof EditorialContent>[0]["nodes"], src: string): boolean {
@@ -196,14 +217,29 @@ async function EditorialDetailContent({ params }: EditorialPageProps) {
     notFound();
   }
 
+  if (entry.type === "treatment") {
+    const treatmentEntries = publicEntries.filter(
+      (candidate) => candidate.type === "treatment",
+    );
+    return (
+      <TreatmentDetailPage
+        entry={entry}
+        relatedEntries={getRelatedEntries(entry, treatmentEntries, 4, true)}
+      />
+    );
+  }
+
   const blogPost = entry.type === "post";
-  const relatedEntries = getRelatedEntries(entry, publicEntries, 8);
+  const relatedSources = blogPost
+    ? publicEntries.filter((candidate) => candidate.type === "post")
+    : publicEntries;
+  const relatedEntries = getRelatedEntries(entry, relatedSources, 8, blogPost);
   const { sidebarEntries, carouselEntries } =
     partitionRelatedEntries(relatedEntries);
   const hasInlineFeaturedImage =
     entry.featuredImage &&
     containsImage(entry.content, entry.featuredImage.src);
-  const editorialHeadings = getEditorialHeadings(entry.content);
+  const editorialHeadings = getEditorialHeadings(entry.content, blogPost);
   const articleStructuredData = blogPost
     ? {
         "@context": "https://schema.org",
@@ -244,7 +280,22 @@ async function EditorialDetailContent({ params }: EditorialPageProps) {
           { name: entry.title, url: `${siteUrl}/${entry.slug}` },
         ]}
       />
-      <header className="editorial-detail-header">
+      <header
+        className={`editorial-detail-header${blogPost ? " editorial-detail-header-blog" : ""}`}
+      >
+        {blogPost ? (
+          <>
+            <Image
+              className="editorial-detail-header-image"
+              src="/images/hero-surgical-care-poster.jpg"
+              alt=""
+              fill
+              priority
+              sizes="100vw"
+            />
+            <div className="editorial-detail-header-shade" aria-hidden="true" />
+          </>
+        ) : null}
         <div className="container">
           <nav className="editorial-breadcrumb" aria-label="Breadcrumb">
             <Link href="/">Home</Link>
@@ -253,12 +304,12 @@ async function EditorialDetailContent({ params }: EditorialPageProps) {
               {blogPost ? "Blog" : "Treatments"}
             </Link>
             <span aria-hidden="true">/</span>
-            <span>{entry.title}</span>
+            <span>{toSentenceCaseHeading(entry.title)}</span>
           </nav>
           <p className="section-eyebrow">
             <span /> {blogPost ? "Neurosurgery insights" : "Treatment guide"} <span />
           </p>
-          <h1>{stripFullStopsFromHeading(entry.title)}</h1>
+          <h1>{toSentenceCaseHeading(stripFullStopsFromHeading(entry.title))}</h1>
           <p className="editorial-detail-excerpt">{entry.excerpt}</p>
           <div className="editorial-byline">
             <span>Dr. Pranjal Pandey</span>
@@ -299,7 +350,11 @@ async function EditorialDetailContent({ params }: EditorialPageProps) {
                 />
               </div>
             ) : null}
-            <EditorialContent nodes={entry.content} headingIds={editorialHeadings.ids} />
+            <EditorialContent
+              nodes={entry.content}
+              headingIds={editorialHeadings.ids}
+              normalizeHeadingCase={blogPost}
+            />
             <aside className="editorial-medical-note" id="important-medical-note">
               <strong>Important medical note</strong>
               <p>
@@ -313,9 +368,26 @@ async function EditorialDetailContent({ params }: EditorialPageProps) {
             </aside>
           </article>
 
-          <aside
-            className={`editorial-reading-sidebar editorial-reading-sidebar-right${blogPost ? "" : " editorial-reading-sidebar-booking"}`}
-          >
+          <aside className="editorial-reading-sidebar editorial-reading-sidebar-right editorial-reading-sidebar-booking">
+            <section className="editorial-appointment-card" aria-labelledby="editorial-appointment-title">
+              <header className="editorial-appointment-card-header">
+                <span className="editorial-appointment-card-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <rect x="3.5" y="5.5" width="17" height="15" rx="2.5" />
+                    <path d="M7.5 3.5v4M16.5 3.5v4M3.5 10h17M8 14h3M8 17h7" />
+                  </svg>
+                </span>
+                <div>
+                  <p className="editorial-sidebar-eyebrow">Take the next step</p>
+                  <h2 id="editorial-appointment-title">Request an appointment</h2>
+                </div>
+                <p>
+                  Share a preferred time and the clinic will call to discuss
+                  availability before confirming your visit.
+                </p>
+              </header>
+              <AppointmentForm variant="sidebar" />
+            </section>
             <div className="editorial-consultation-card">
               <p className="editorial-sidebar-eyebrow">Personal guidance</p>
               <h2>Questions about your next step?</h2>
@@ -349,31 +421,12 @@ async function EditorialDetailContent({ params }: EditorialPageProps) {
                 <span>{contactDetails.address}</span>
               </div>
             </div>
-            {!blogPost ? (
-              <section className="editorial-appointment-card" aria-labelledby="editorial-appointment-title">
-                <header className="editorial-appointment-card-header">
-                  <span className="editorial-appointment-card-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24">
-                      <rect x="3.5" y="5.5" width="17" height="15" rx="2.5" />
-                      <path d="M7.5 3.5v4M16.5 3.5v4M3.5 10h17M8 14h3M8 17h7" />
-                    </svg>
-                  </span>
-                  <div>
-                    <p className="editorial-sidebar-eyebrow">Take the next step</p>
-                    <h2 id="editorial-appointment-title">Request an appointment</h2>
-                  </div>
-                  <p>
-                    Share a preferred time and the clinic will call to discuss
-                    availability before confirming your visit.
-                  </p>
-                </header>
-                <AppointmentForm variant="sidebar" />
-              </section>
-            ) : null}
             {sidebarEntries.length > 0 ? (
               <section className="editorial-related-sidebar" aria-labelledby="related-sidebar-title">
                 <p className="editorial-sidebar-eyebrow">Keep exploring</p>
-                <h2 id="related-sidebar-title">Related guides</h2>
+                <h2 id="related-sidebar-title">
+                  {blogPost ? "Related articles" : "Related guides"}
+                </h2>
                 <div className="editorial-related-sidebar-list">
                   {sidebarEntries.map((related, index) => (
                     <Link
@@ -427,7 +480,7 @@ async function EditorialDetailContent({ params }: EditorialPageProps) {
               <div>
                 <p className="section-eyebrow"><span /> Continue exploring <span /></p>
                 <h2 id="related-content-title">
-                  More {blogPost ? "helpful insights" : "specialist care guides"}
+                  {blogPost ? "Related articles" : "Specialist care guides"}
                 </h2>
               </div>
               <Link href={blogPost ? "/blog" : "/treatments"}>

@@ -5,6 +5,12 @@ export const contactDetails = {
   address: "J-203, Basement, Block J, Saket, New Delhi, Delhi 110017, India",
 };
 
+export const googleBusinessProfile = {
+  rating: 4.9,
+  reviewCount: 53,
+  url: "https://share.google/qAix1vjJe8dSrZ994",
+};
+
 export const careAreas = [
   {
     title: "Brain Tumours",

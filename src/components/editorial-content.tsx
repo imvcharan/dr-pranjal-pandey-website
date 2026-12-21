@@ -1,6 +1,11 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import type { EditorialContentNode } from "@/lib/editorial-content";
+import {
+  toSentenceCaseHeading,
+  toSentenceCaseHeadingFragment,
+} from "@/lib/heading-text";
+import { YouTubeVideoPreview } from "@/components/youtube-video-preview";
 
 export type EditorialHeading = {
   id: string;
@@ -37,7 +42,43 @@ function normalizeInternalHref(href?: string) {
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
-export function getEditorialHeadings(nodes: EditorialContentNode[]) {
+function getYouTubeVideoId(href?: string) {
+  if (!href) {
+    return null;
+  }
+
+  const watchUrl = /^https?:\/\/(?:www\.)?youtube\.com\/watch\?([^#]+)/i.exec(href);
+  const shortUrl = /^https?:\/\/youtu\.be\/([A-Za-z0-9_-]{11})(?:[?&#]|$)/i.exec(href);
+  const embedUrl =
+    /^https?:\/\/(?:www\.)?youtube(?:-nocookie)?\.com\/embed\/([A-Za-z0-9_-]{11})(?:[?&#]|$)/i.exec(
+      href,
+    );
+  const videoId =
+    (watchUrl ? new URLSearchParams(watchUrl[1]).get("v") : null) ??
+    shortUrl?.[1] ??
+    embedUrl?.[1] ??
+    null;
+
+  return videoId && /^[A-Za-z0-9_-]{11}$/.test(videoId) ? videoId : null;
+}
+
+function getYouTubeVideoLinkId(node: EditorialContentNode) {
+  if (node.type !== "element" || node.tag !== "a") {
+    return null;
+  }
+
+  const videoId = getYouTubeVideoId(node.attributes.href);
+  return videoId &&
+    getTextContent(node).trim().toLowerCase() ===
+      "watch the embedded video on youtube"
+    ? videoId
+    : null;
+}
+
+export function getEditorialHeadings(
+  nodes: EditorialContentNode[],
+  normalizeHeadingCase = false,
+) {
   const headings: EditorialHeading[] = [];
   const ids = new Map<EditorialContentNode, string>();
   const counts = new Map<string, number>();
@@ -49,16 +90,18 @@ export function getEditorialHeadings(nodes: EditorialContentNode[]) {
       }
 
       if (node.tag === "h2" || node.tag === "h3") {
-        const title = getTextContent(node).replace(/\./g, "").replace(/\s+/g, " ").trim();
-        if (title) {
-          const base = createHeadingId(title, 1);
+        const sourceTitle = getTextContent(node).replace(/\./g, "").replace(/\s+/g, " ").trim();
+        if (sourceTitle) {
+          const base = createHeadingId(sourceTitle, 1);
           const count = (counts.get(base) ?? 0) + 1;
           counts.set(base, count);
-          const id = createHeadingId(title, count);
+          const id = createHeadingId(sourceTitle, count);
           ids.set(node, id);
           headings.push({
             id,
-            title,
+            title: normalizeHeadingCase
+              ? toSentenceCaseHeading(sourceTitle)
+              : sourceTitle,
             level: node.tag === "h2" ? 2 : 3,
           });
         }
@@ -77,19 +120,47 @@ function renderNode(
   key: number,
   headingIds: Map<EditorialContentNode, string>,
   isHeading = false,
+  headingCaseState?: { hasWord: boolean },
+  normalizeHeadingCase = false,
 ): ReactNode {
   if (node.type === "text") {
-    return isHeading ? node.text.replace(/\./g, "") : node.text;
+    const text = isHeading ? node.text.replace(/\./g, "") : node.text;
+    return headingCaseState
+      ? toSentenceCaseHeadingFragment(text, headingCaseState)
+      : text;
   }
 
-  const childIsHeading = isHeading || /^h[2-5]$/.test(node.tag);
+  const isHeadingElement = /^h[2-5]$/.test(node.tag);
+  const childIsHeading = isHeading || isHeadingElement;
+  const childHeadingCaseState =
+    normalizeHeadingCase && isHeadingElement
+      ? { hasWord: false }
+      : headingCaseState;
   const children = node.children.map((child, index) =>
-    renderNode(child, index, headingIds, childIsHeading),
+    renderNode(
+      child,
+      index,
+      headingIds,
+      childIsHeading,
+      childHeadingCaseState,
+      normalizeHeadingCase,
+    ),
   );
   const attributes = node.attributes;
 
   switch (node.tag) {
-    case "a":
+    case "a": {
+      const videoId = getYouTubeVideoLinkId(node);
+      if (videoId) {
+        return (
+          <YouTubeVideoPreview
+            key={key}
+            videoId={videoId}
+            title="Video from this article"
+          />
+        );
+      }
+
       return (
         <a
           key={key}
@@ -100,6 +171,7 @@ function renderNode(
           {children}
         </a>
       );
+    }
     case "blockquote":
       return <blockquote key={key}>{children}</blockquote>;
     case "br":
@@ -149,8 +221,22 @@ function renderNode(
           {children}
         </ol>
       );
-    case "p":
+    case "p": {
+      const videoId =
+        node.children.length === 1
+          ? getYouTubeVideoLinkId(node.children[0])
+          : null;
+      if (videoId) {
+        return (
+          <YouTubeVideoPreview
+            key={key}
+            videoId={videoId}
+            title="Video from this article"
+          />
+        );
+      }
       return <p key={key}>{children}</p>;
+    }
     case "s":
       return <s key={key}>{children}</s>;
     case "strong":
@@ -199,13 +285,24 @@ function renderNode(
 export function EditorialContent({
   nodes,
   headingIds,
+  normalizeHeadingCase = false,
 }: {
   nodes: EditorialContentNode[];
   headingIds: Map<EditorialContentNode, string>;
+  normalizeHeadingCase?: boolean;
 }) {
   return (
     <div className="editorial-content">
-      {nodes.map((node, index) => renderNode(node, index, headingIds))}
+      {nodes.map((node, index) =>
+        renderNode(
+          node,
+          index,
+          headingIds,
+          false,
+          undefined,
+          normalizeHeadingCase,
+        ),
+      )}
     </div>
   );
 }

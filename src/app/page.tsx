@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CertificateCarousel } from "@/components/certificate-carousel";
+import { DoctorProfileSection } from "@/components/doctor-profile-section";
 import { EditorialCard } from "@/components/editorial-card";
 import { LegacySourceContent } from "@/components/legacy-source-content";
 import { SiteLoading } from "@/components/site-loading";
@@ -301,41 +302,7 @@ async function HomeContent() {
         </div>
       </section>
 
-      <section className="doctor-section" id="doctor" aria-labelledby="doctor-title">
-        <div className="container doctor-grid">
-          <div className="doctor-photo-frame">
-            <Image
-              src="/images/dr-pranjal-pandey.png"
-              alt="Dr. Pranjal Pandey, neurosurgeon"
-              fill
-              sizes="(max-width: 760px) 82vw, 360px"
-              className="doctor-photo"
-            />
-            <span>Dr. Pranjal Pandey · New Delhi</span>
-          </div>
-          <div className="doctor-copy">
-            <p className="section-eyebrow"><span /> About <span /></p>
-            <h2 id="doctor-title">Meet Dr Pranjal Pandey</h2>
-            <p>
-              Dr. Pranjal Pandey is a neurosurgeon with experience in the
-              diagnosis and surgical care of complex brain, spine and
-              neurological conditions. His approach centres on patient
-              communication, clear explanations and considered care.
-            </p>
-            <p>
-              He holds MBBS, MS in General Surgery and MCh in Neurosurgery.
-              His areas of interest include minimally invasive cranial and
-              spinal procedures.
-            </p>
-            <Link className="button button-outline-dark" href="/about-us">
-              Know more about Dr. Pranjal <ArrowIcon />
-            </Link>
-          </div>
-          <div className="doctor-watermark" aria-hidden="true">
-            <ExpertiseIcon kind="brain" />
-          </div>
-        </div>
-      </section>
+      <DoctorProfileSection id="doctor" />
 
       <section className="featured-videos-section" id="videos" aria-labelledby="videos-title">
         <div className="container">

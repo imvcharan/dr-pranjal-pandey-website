@@ -21,6 +21,7 @@ export function EditorialRelatedCarousel({
 }: {
   entries: EditorialSummary[];
 }) {
+  const isArticleOnly = entries.every((entry) => entry.type === "post");
   const trackRef = useRef<HTMLDivElement>(null);
   const [canScrollPrevious, setCanScrollPrevious] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(true);
@@ -100,7 +101,9 @@ export function EditorialRelatedCarousel({
         className="editorial-related-carousel-track"
         ref={trackRef}
         role="list"
-        aria-label="Related articles and treatment guides"
+        aria-label={
+          isArticleOnly ? "Related articles" : "Related articles and treatment guides"
+        }
       >
         {entries.map((entry) => (
           <div className="editorial-related-carousel-item" key={entry.slug} role="listitem">

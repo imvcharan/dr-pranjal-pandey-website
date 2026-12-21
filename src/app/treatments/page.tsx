@@ -5,11 +5,12 @@ import { BreadcrumbJsonLd } from "@/components/breadcrumb-json-ld";
 import { EditorialCard } from "@/components/editorial-card";
 import { SiteLoading } from "@/components/site-loading";
 import { listPublicEditorialEntries } from "@/lib/editorial-data";
+import { getTreatmentHeroImage } from "@/lib/treatment-hero-images";
 
 const siteUrl = "https://www.drpranjal.com";
 
 export const metadata: Metadata = {
-  title: "Brain & Spine Treatment Guides in Delhi",
+  title: "Brain & Spine Treatments in Delhi",
   description:
     "Explore the brain, spine and neurological conditions treated by Dr. Pranjal Pandey in New Delhi.",
   alternates: { canonical: "/treatments/" },
@@ -45,7 +46,7 @@ export default function TreatmentsIndexPage() {
       fallback={
         <SiteLoading
           title="Specialist brain & spine care"
-          message="Preparing the treatment guides for you."
+          message="Preparing treatment information for you."
         />
       }
     >
@@ -89,9 +90,9 @@ async function TreatmentsIndexContent() {
           <div className="editorial-section-heading">
             <div>
               <p className="section-eyebrow"><span /> Conditions &amp; care <span /></p>
-              <h2 id="treatment-list-title">Treatment guides</h2>
+              <h2 id="treatment-list-title">Treatments</h2>
             </div>
-            <span className="editorial-count">{treatments.length} guides</span>
+            <span className="editorial-count">{treatments.length} treatments</span>
           </div>
           <div className="editorial-card-grid">
             {treatments.map((treatment) => (
@@ -100,8 +101,7 @@ async function TreatmentsIndexContent() {
                 href={`/${treatment.slug}`}
                 title={treatment.title}
                 excerpt={treatment.excerpt}
-                image={treatment.featuredImage}
-                label="Treatment guide"
+                image={getTreatmentHeroImage(treatment.slug, treatment.featuredImage)}
               />
             ))}
           </div>
