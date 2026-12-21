@@ -5,8 +5,12 @@ import styles from "@/app/admin/admin.module.scss";
 
 export const instant = false;
 
-export default async function NewEditorialEntryPage() {
+export default async function NewEditorialEntryPage({
+  searchParams,
+}: PageProps<"/admin/content/new">) {
   await requireAdmin();
+  const params = await searchParams;
+  const defaultType = params.type === "treatment" ? "treatment" : "post";
   if (!hasDatabaseConfiguration()) {
     return (
       <main className={styles.content}>
@@ -18,5 +22,5 @@ export default async function NewEditorialEntryPage() {
       </main>
     );
   }
-  return <EditorialForm />;
+  return <EditorialForm defaultType={defaultType} />;
 }

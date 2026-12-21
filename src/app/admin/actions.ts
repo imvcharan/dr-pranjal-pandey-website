@@ -21,10 +21,15 @@ import {
   parseEditorialImage,
   getKnownEditorialImages,
   type EditorialContentNode,
+  type TreatmentSection,
 } from "@/lib/editorial-content";
 import { findEditorialMedia, listEditorialMedia } from "@/lib/editorial-media";
 import { getPublicationDateForSave } from "@/lib/editorial-workflows.mjs";
 import { localDateTimeToUtc } from "@/lib/publication-time";
+import {
+  parseTreatmentSections,
+  treatmentSectionDefinitions,
+} from "@/lib/treatment-sections";
 
 export type LoginActionState = { error?: string };
 export type EditorialSaveState = { error?: string };
@@ -98,10 +103,49 @@ function reportDatabaseFailure(context: string, error: unknown) {
   return message;
 }
 
-async function readContent(formData: FormData): Promise<EditorialContentNode[]> {
+async function validateEmbeddedContentMedia(nodes: EditorialContentNode[]) {
+  const embeddedMedia = new Map<
+    string,
+    Extract<EditorialContentNode, { type: "element" }>["attributes"]
+  >();
+  const visit = (items: EditorialContentNode[]) => {
+    for (const node of items) {
+      if (node.type !== "element") continue;
+      if (node.tag === "img" && node.attributes.src?.startsWith("/api/editorial-media/")) {
+        embeddedMedia.set(node.attributes.src, node.attributes);
+      }
+      visit(node.children);
+    }
+  };
+  visit(nodes);
+  if (!embeddedMedia.size) {
+    return;
+  }
+  const mediaImages = await listEditorialMedia();
+  const media = new Map<string, (typeof mediaImages)[number]>();
+  for (const image of mediaImages) {
+    media.set(image.src, image);
+  }
+  for (const [src, attributes] of embeddedMedia) {
+    const image = media.get(src);
+    if (
+      !image ||
+      image.alt !== attributes.alt ||
+      image.width !== Number(attributes.width) ||
+      image.height !== Number(attributes.height)
+    ) {
+      throw new EditorialInputError("An embedded image is no longer available in the media library.");
+    }
+  }
+}
+
+async function readContent(
+  formData: FormData,
+  allowEmpty = false,
+): Promise<EditorialContentNode[]> {
   const serialized = String(formData.get("contentJson") ?? "");
   if (!serialized || serialized.length > 500_000) {
-    throw new EditorialInputError("Article content is empty or too large to save.");
+    throw new EditorialInputError("Content is empty or too large to save.");
   }
   let value: unknown;
   try {
@@ -109,8 +153,8 @@ async function readContent(formData: FormData): Promise<EditorialContentNode[]> 
   } catch (error) {
     throw new EditorialInputError("Article formatting could not be validated.", { cause: error });
   }
-  if (!Array.isArray(value) || value.length === 0) {
-    throw new EditorialInputError("Content cannot be empty.");
+  if (!Array.isArray(value) || (!allowEmpty && value.length === 0)) {
+    throw new EditorialInputError("Article content cannot be empty.");
   }
   let nodes: EditorialContentNode[];
   try {
@@ -129,42 +173,48 @@ async function readContent(formData: FormData): Promise<EditorialContentNode[]> 
         ? Boolean(node.text.trim())
         : node.tag === "img" || hasMeaningfulContent(node.children),
     );
-  if (!hasMeaningfulContent(nodes)) {
+  if (!allowEmpty && !hasMeaningfulContent(nodes)) {
     throw new EditorialInputError("Add text or an image before saving.");
   }
-  const embeddedMedia = new Map<
-    string,
-    Extract<EditorialContentNode, { type: "element" }>["attributes"]
-  >();
-  const visit = (items: EditorialContentNode[]) => {
-    for (const node of items) {
-      if (node.type !== "element") continue;
-      if (node.tag === "img" && node.attributes.src?.startsWith("/api/editorial-media/")) {
-        embeddedMedia.set(node.attributes.src, node.attributes);
-      }
-      visit(node.children);
-    };
-  };
-  visit(nodes);
-  if (embeddedMedia.size) {
-    const mediaImages = await listEditorialMedia();
-    const media = new Map<string, (typeof mediaImages)[number]>();
-    for (const image of mediaImages) {
-      media.set(image.src, image);
-    }
-    for (const [src, attributes] of embeddedMedia) {
-      const image = media.get(src);
-      if (
-        !image ||
-        image.alt !== attributes.alt ||
-        image.width !== Number(attributes.width) ||
-        image.height !== Number(attributes.height)
-      ) {
-        throw new EditorialInputError("An embedded image is no longer available in the media library.");
-      }
-    }
-  }
+  await validateEmbeddedContentMedia(nodes);
   return nodes;
+}
+
+async function readTreatmentSections(formData: FormData): Promise<TreatmentSection[]> {
+  let totalSize = 0;
+  const sections = treatmentSectionDefinitions.map(({ key }) => {
+    const serialized = String(formData.get(`treatmentSection-${key}`) ?? "");
+    totalSize += serialized.length;
+    if (!serialized || totalSize > 200_000) {
+      throw new EditorialInputError("Treatment sections are missing or too large to save.");
+    }
+    let content: unknown;
+    try {
+      content = JSON.parse(serialized);
+    } catch (error) {
+      throw new EditorialInputError("Treatment section formatting could not be validated.", {
+        cause: error,
+      });
+    }
+    if (!Array.isArray(content)) {
+      throw new EditorialInputError("Treatment section content must be a list.");
+    }
+    return { key, content };
+  });
+
+  let parsedSections: TreatmentSection[];
+  try {
+    parsedSections = parseTreatmentSections(sections);
+  } catch (error) {
+    if (error instanceof Error) {
+      throw new EditorialInputError(error.message, { cause: error });
+    }
+    throw error;
+  }
+  await validateEmbeddedContentMedia(
+    parsedSections.flatMap((section) => section.content),
+  );
+  return parsedSections;
 }
 
 async function readFeaturedImage(formData: FormData) {
@@ -241,7 +291,10 @@ async function readEntry(formData: FormData) {
     date,
     category: typeValue === "post" ? requiredField(formData, "category", 120) : null,
     excerpt: requiredField(formData, "excerpt", 5_000),
-    content: await readContent(formData),
+    content: await readContent(formData, typeValue === "treatment"),
+    treatmentSections: typeValue === "treatment"
+      ? await readTreatmentSections(formData)
+      : null,
     featuredImage: await readFeaturedImage(formData),
     published: formData.get("published") === "on",
     publishedAtUtc,

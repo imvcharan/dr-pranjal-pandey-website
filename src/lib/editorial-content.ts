@@ -67,6 +67,30 @@ export type EditorialContentNode =
       children: EditorialContentNode[];
     };
 
+export const treatmentSectionKeys = [
+  "treatment-overview",
+  "what-is",
+  "why-needed",
+  "symptoms",
+  "causes-risk-factors",
+  "who-needs",
+  "types",
+  "how-it-works",
+  "procedure",
+  "benefits",
+  "technology",
+  "preparation",
+  "recovery",
+  "results",
+  "risks",
+] as const;
+
+export type TreatmentSectionKey = (typeof treatmentSectionKeys)[number];
+export type TreatmentSection = {
+  key: TreatmentSectionKey;
+  content: EditorialContentNode[];
+};
+
 interface EditorialEntryBase extends EditorialSeoFields {
   id?: string;
   slug: string;
@@ -87,6 +111,7 @@ export interface BlogPost extends EditorialEntryBase {
 
 export interface TreatmentEntry extends EditorialEntryBase {
   type: "treatment";
+  treatmentSections?: TreatmentSection[] | null;
 }
 
 export type ImportedSitePage = EditorialEntryBase;

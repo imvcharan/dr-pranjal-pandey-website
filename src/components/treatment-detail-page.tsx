@@ -4,6 +4,7 @@ import { AppointmentForm } from "@/app/appointments/appointment-form";
 import { BreadcrumbJsonLd } from "@/components/breadcrumb-json-ld";
 import { DoctorProfileSection } from "@/components/doctor-profile-section";
 import { EditorialCard } from "@/components/editorial-card";
+import { TreatmentSectionReader } from "@/components/treatment-section-reader";
 import { YouTubeVideoPreview } from "@/components/youtube-video-preview";
 import {
   EditorialContent,
@@ -12,14 +13,21 @@ import {
 import type { EditorialSummary } from "@/lib/editorial-data";
 import type {
   EditorialContentNode,
+  TreatmentSection,
   TreatmentEntry,
 } from "@/lib/editorial-content";
+import { treatmentSectionKeys } from "@/lib/editorial-content";
 import {
   contactDetails,
 } from "@/lib/site-content";
 import { stripFullStopsFromHeading } from "@/lib/heading-text";
 import { getTreatmentHeroImage } from "@/lib/treatment-hero-images";
 import { getTreatmentVideoIds } from "@/lib/treatment-videos";
+import {
+  buildTreatmentSectionsFromLegacy,
+  getTreatmentSectionTitle,
+  hasTreatmentSectionContent,
+} from "@/lib/treatment-sections";
 
 const siteUrl = "https://www.drpranjal.com";
 
@@ -29,6 +37,54 @@ function getNodeText(node: EditorialContentNode): string {
     : node.children.map(getNodeText).join("");
 }
 
+function isTreatmentHeroCredentials(node: EditorialContentNode): boolean {
+  const text = getNodeText(node).replace(/\s+/g, " ").trim().toLowerCase();
+  return (
+    text.includes("mbbs") &&
+    /m\.?\s*ch/.test(text) &&
+    /years? of experience/.test(text)
+  );
+}
+
+function isTreatmentHeroAction(node: EditorialContentNode): boolean {
+  if (node.type !== "element" || node.tag !== "a") {
+    return false;
+  }
+
+  const text = getNodeText(node)
+    .replace(/[^a-z]+/gi, " ")
+    .trim()
+    .toLowerCase();
+  const href = node.attributes.href?.toLowerCase() ?? "";
+  return (
+    text === "call us" ||
+    text === "call now" ||
+    text === "book appointment" ||
+    href.endsWith("#contact")
+  );
+}
+
+function removeRepeatedTreatmentHeroContent(
+  nodes: EditorialContentNode[],
+): EditorialContentNode[] {
+  const credentialsIndex = nodes.findIndex(
+    (node, index) => index < 6 && isTreatmentHeroCredentials(node),
+  );
+  if (credentialsIndex === -1) {
+    return nodes;
+  }
+
+  let contentStartIndex = credentialsIndex + 1;
+  while (
+    contentStartIndex < nodes.length &&
+    isTreatmentHeroAction(nodes[contentStartIndex])
+  ) {
+    contentStartIndex += 1;
+  }
+
+  return nodes.slice(contentStartIndex);
+}
+
 function getTreatmentArticleContent(nodes: EditorialContentNode[]) {
   const repeatedSections = new Set([
     "related treatments",
@@ -36,7 +92,7 @@ function getTreatmentArticleContent(nodes: EditorialContentNode[]) {
   ]);
   let omitSection = false;
 
-  return nodes.filter((node) => {
+  return removeRepeatedTreatmentHeroContent(nodes).filter((node) => {
     if (
       node.type === "element" &&
       (node.tag === "h2" || node.tag === "h3" || node.tag === "h4" || node.tag === "h5")
@@ -53,157 +109,6 @@ function getTreatmentArticleContent(nodes: EditorialContentNode[]) {
   });
 }
 
-function isTreatmentImageNode(node: EditorialContentNode): boolean {
-  if (node.type !== "element") {
-    return false;
-  }
-  return (
-    node.tag === "img" ||
-    (node.tag === "figure" && containsInlineImage(node.children)) ||
-    (node.tag === "a" &&
-      !getNodeText(node).trim() &&
-      containsInlineImage(node.children))
-  );
-}
-
-function isTreatmentTextBlock(node: EditorialContentNode): boolean {
-  return (
-    node.type === "element" &&
-    ["blockquote", "ol", "p", "table", "ul"].includes(node.tag) &&
-    Boolean(getNodeText(node).trim())
-  );
-}
-
-function distributeSectionImages(
-  nodes: EditorialContentNode[],
-): EditorialContentNode[] {
-  const images: EditorialContentNode[] = [];
-  const imagePositions: number[] = [];
-  const seenImagePositions = new Set<number>();
-  let textBlockCount = 0;
-  let hasRepeatedImagePosition = false;
-
-  for (let index = 0; index < nodes.length; index += 1) {
-    const node = nodes[index];
-    if (isTreatmentImageNode(node)) {
-      while (
-        index < nodes.length &&
-        isTreatmentImageNode(nodes[index])
-      ) {
-        images.push(nodes[index]);
-        imagePositions.push(textBlockCount);
-        hasRepeatedImagePosition =
-          hasRepeatedImagePosition || seenImagePositions.has(textBlockCount);
-        seenImagePositions.add(textBlockCount);
-        index += 1;
-      }
-      index -= 1;
-    } else if (isTreatmentTextBlock(node)) {
-      textBlockCount += 1;
-    }
-  }
-
-  if (
-    images.length === 0 ||
-    textBlockCount === 0 ||
-    textBlockCount < images.length ||
-    (!hasRepeatedImagePosition && imagePositions[0] !== 0)
-  ) {
-    return nodes;
-  }
-
-  const targetPositions = [...imagePositions];
-  for (let index = 0; index < imagePositions.length; ) {
-    const position = imagePositions[index];
-    let stackEnd = index + 1;
-    while (
-      stackEnd < imagePositions.length &&
-      imagePositions[stackEnd] === position
-    ) {
-      stackEnd += 1;
-    }
-
-    const stackLength = stackEnd - index;
-    if (stackLength > 1) {
-      const start = Math.max(
-        1,
-        Math.min(position - stackLength + 1, textBlockCount - stackLength + 1),
-      );
-      for (let stackIndex = 0; stackIndex < stackLength; stackIndex += 1) {
-        targetPositions[index + stackIndex] = start + stackIndex;
-      }
-    } else if (position === 0) {
-      targetPositions[index] = 1;
-    }
-    index = stackEnd;
-  }
-
-  for (let index = 1; index < targetPositions.length; index += 1) {
-    targetPositions[index] = Math.max(
-      targetPositions[index],
-      targetPositions[index - 1] + 1,
-    );
-  }
-
-  if (targetPositions[targetPositions.length - 1] > textBlockCount) {
-    for (let index = targetPositions.length - 1; index >= 0; index -= 1) {
-      targetPositions[index] =
-        index === targetPositions.length - 1
-          ? textBlockCount
-          : Math.min(targetPositions[index], targetPositions[index + 1] - 1);
-    }
-  }
-
-  const contentNodes = nodes.filter((node) => !isTreatmentImageNode(node));
-  const arranged: EditorialContentNode[] = [];
-  let textBlockIndex = 0;
-  let imageIndex = 0;
-
-  for (const node of contentNodes) {
-    arranged.push(node);
-    if (isTreatmentTextBlock(node)) {
-      textBlockIndex += 1;
-      if (targetPositions[imageIndex] === textBlockIndex) {
-        arranged.push(images[imageIndex]);
-        imageIndex += 1;
-      }
-    }
-  }
-
-  return arranged;
-}
-
-function arrangeTreatmentImages(nodes: EditorialContentNode[]) {
-  const sections: EditorialContentNode[][] = [];
-  let section: EditorialContentNode[] = [];
-
-  for (const node of nodes) {
-    if (
-      node.type === "element" &&
-      node.tag === "h2" &&
-      section.length > 0
-    ) {
-      sections.push(distributeSectionImages(section));
-      section = [];
-    }
-    section.push(node);
-  }
-
-  if (section.length > 0) {
-    sections.push(distributeSectionImages(section));
-  }
-
-  return sections.flat();
-}
-
-function containsInlineImage(nodes: EditorialContentNode[]): boolean {
-  return nodes.some(
-    (node) =>
-      node.type === "element" &&
-      (node.tag === "img" || containsInlineImage(node.children)),
-  );
-}
-
 export function TreatmentDetailPage({
   entry,
   relatedEntries,
@@ -213,14 +118,50 @@ export function TreatmentDetailPage({
 }) {
   const title = stripFullStopsFromHeading(entry.title);
   const heroImage = getTreatmentHeroImage(entry.slug, entry.featuredImage);
-  const articleContent = arrangeTreatmentImages(
-    getTreatmentArticleContent(entry.content),
+  const treatmentSections =
+    entry.treatmentSections && entry.treatmentSections.length > 0
+      ? entry.treatmentSections
+      : buildTreatmentSectionsFromLegacy(
+          entry.title,
+          entry.content,
+          entry.featuredImage,
+          entry.slug,
+        );
+  const visibleTreatmentSections = treatmentSections.filter((section) =>
+    hasTreatmentSectionContent(section.content),
   );
-  const featuredContentImage = containsInlineImage(articleContent)
-    ? null
-    : entry.featuredImage;
+  const articleContent = getTreatmentArticleContent(entry.content);
   const videoIds = getTreatmentVideoIds(entry.slug);
   const editorialHeadings = getEditorialHeadings(articleContent);
+  const renderTreatmentSection = (section: TreatmentSection) => {
+    const sectionTitle = getTreatmentSectionTitle(section.key, entry.title);
+    const sectionContentIds = getEditorialHeadings(section.content, true);
+    return (
+      <section
+        className={`treatment-section-card treatment-section-card-${section.key}`}
+        id={`treatment-section-${section.key}`}
+        key={section.key}
+      >
+        <header className="treatment-section-card-heading">
+          <span>
+            {String(treatmentSectionKeys.indexOf(section.key) + 1).padStart(2, "0")}
+          </span>
+          <h2>{sectionTitle}</h2>
+        </header>
+        <EditorialContent
+          nodes={section.content}
+          headingIds={sectionContentIds.ids}
+          normalizeHeadingCase
+        />
+      </section>
+    );
+  };
+  const sectionCards = visibleTreatmentSections.map(renderTreatmentSection);
+  const readerSections = visibleTreatmentSections.map((section) => ({
+    key: section.key,
+    number: String(treatmentSectionKeys.indexOf(section.key) + 1).padStart(2, "0"),
+    title: getTreatmentSectionTitle(section.key, entry.title),
+  }));
 
   return (
     <main className="treatment-detail-page">
@@ -275,33 +216,16 @@ export function TreatmentDetailPage({
       <section className="treatment-detail-main" aria-label="Treatment information and appointment request">
         <div className="container treatment-detail-layout">
           <article className="treatment-detail-article">
-            <EditorialContent
-              nodes={articleContent}
-              headingIds={editorialHeadings.ids}
-            />
-            {featuredContentImage ? (
-              <figure className="editorial-figure">
-                <Image
-                  src={featuredContentImage.src}
-                  alt={featuredContentImage.alt}
-                  width={featuredContentImage.width}
-                  height={featuredContentImage.height}
-                  sizes="(max-width: 760px) calc(100vw - 32px), min(900px, 100vw - 64px)"
-                  className="editorial-inline-image"
-                />
-              </figure>
-            ) : null}
-            <aside className="editorial-medical-note">
-              <strong>Important medical note</strong>
-              <p>
-                This information is for general education and does not replace
-                professional medical advice, diagnosis or treatment. Discuss
-                your symptoms and care options with a qualified clinician.
-              </p>
-              <a href={`tel:${contactDetails.phoneTel}`}>
-                Call the clinic: {contactDetails.phoneDisplay}
-              </a>
-            </aside>
+            {visibleTreatmentSections.length > 0 ? (
+              <TreatmentSectionReader sections={readerSections}>
+                {sectionCards}
+              </TreatmentSectionReader>
+            ) : (
+              <EditorialContent
+                nodes={articleContent}
+                headingIds={editorialHeadings.ids}
+              />
+            )}
           </article>
 
           <aside className="treatment-detail-sidebar">
@@ -378,6 +302,7 @@ export function TreatmentDetailPage({
                   href={`/${related.slug}`}
                   title={related.title}
                   excerpt={related.excerpt}
+                  treatmentSlug={related.slug}
                   image={getTreatmentHeroImage(related.slug, related.featuredImage)}
                 />
               ))}
@@ -385,55 +310,6 @@ export function TreatmentDetailPage({
           </div>
         </section>
       ) : null}
-
-      <section className="treatment-faq-section" aria-labelledby="treatment-faq-title">
-        <div className="container">
-          <div className="treatment-faq-heading">
-            <div>
-              <p className="section-eyebrow"><span /> Common questions <span /></p>
-              <h2 id="treatment-faq-title">Frequently asked questions</h2>
-            </div>
-          </div>
-          <div className="treatment-faq-list">
-            <details>
-              <summary>
-                Does {title} always require surgery?
-                <span aria-hidden="true">+</span>
-              </summary>
-              <p>
-                Not necessarily. Management depends on the individual
-                diagnosis and clinical assessment. Discuss appropriate options
-                with a qualified clinician.
-              </p>
-            </details>
-            <details>
-              <summary>
-                What should I bring to a consultation?
-                <span aria-hidden="true">+</span>
-              </summary>
-              <p>
-                Bring relevant reports, scan images and prescriptions if they
-                are available. Please do not submit medical records through
-                the appointment request form.
-              </p>
-            </details>
-            <details>
-              <summary>
-                How do I request an appointment?
-                <span aria-hidden="true">+</span>
-              </summary>
-              <p>
-                Submit the appointment request form or call{" "}
-                <a href={`tel:${contactDetails.phoneTel}`}>
-                  {contactDetails.phoneDisplay}
-                </a>
-                . The clinic will contact you to discuss availability; a
-                request does not confirm a booking.
-              </p>
-            </details>
-          </div>
-        </div>
-      </section>
 
       <section className="treatment-contact-section">
         <div className="container treatment-contact-card">

@@ -5,20 +5,28 @@ import { useActionState, useState } from "react";
 import type {
   EditorialEntry,
   EditorialImage,
+  TreatmentSection,
 } from "@/lib/editorial-content";
+import {
+  buildTreatmentSectionsFromLegacy,
+  getEmptyTreatmentSections,
+} from "@/lib/treatment-sections";
 import { saveEditorialEntryAction } from "@/app/admin/actions";
 import { uploadEditorialMediaAction } from "@/app/admin/media-actions";
 import { EditorialContentEditor } from "./content-editor";
+import { TreatmentSectionsEditor } from "./treatment-sections-editor";
 import styles from "./admin.module.scss";
 
 export function EditorialFormClient({
   entry,
+  defaultType,
   content,
   images,
   defaultPublishAtLocal,
   defaultTimezone,
 }: {
   entry?: EditorialEntry;
+  defaultType?: EditorialEntry["type"];
   content: NonNullable<EditorialEntry["content"]>;
   images: EditorialImage[];
   defaultPublishAtLocal: string;
@@ -32,8 +40,26 @@ export function EditorialFormClient({
   const [featuredImage, setFeaturedImage] = useState<string | null>(
     entry?.featuredImage ? JSON.stringify(entry.featuredImage) : null,
   );
-  const [contentType, setContentType] = useState(entry?.type ?? "post");
+  const [contentType, setContentType] = useState(entry?.type ?? defaultType ?? "post");
   const [title, setTitle] = useState(entry?.title ?? "");
+  const [treatmentSections] = useState<TreatmentSection[]>(() => {
+    if (entry?.type === "treatment" && entry.treatmentSections !== undefined) {
+      return entry.treatmentSections ?? buildTreatmentSectionsFromLegacy(
+        entry.title,
+        content,
+        entry.featuredImage,
+        entry.slug,
+      );
+    }
+    return contentType === "treatment"
+      ? buildTreatmentSectionsFromLegacy(
+          entry?.title ?? "",
+          content,
+          entry?.featuredImage,
+          entry?.slug,
+        )
+      : getEmptyTreatmentSections();
+  });
   const [slug, setSlug] = useState(entry?.slug ?? "");
   const [slugEdited, setSlugEdited] = useState(Boolean(entry?.slug));
   const [published, setPublished] = useState(entry?.published ?? false);
@@ -73,7 +99,7 @@ export function EditorialFormClient({
           <p className={styles.eyebrow}>Editorial workspace</p>
           <h1>{entry ? "Edit content" : "Create content"}</h1>
           <p className={styles.subheading}>
-            Draft an article or a treatment guide for the public site.
+            Draft an article or treatment page for the public site.
           </p>
         </div>
         {entry?.id ? (
@@ -116,7 +142,7 @@ export function EditorialFormClient({
               }
             >
               <option value="post">Article</option>
-              <option value="treatment">Treatment guide</option>
+              <option value="treatment">Treatment page</option>
             </select>
           </label>
           <label className={styles.field}>
@@ -232,10 +258,32 @@ export function EditorialFormClient({
             </span>
           </label>
           <label className={`${styles.field} ${styles.wideField}`}>
-            Search / card excerpt
+            {contentType === "treatment"
+              ? "Treatment page introduction"
+              : "Search / card excerpt"}
             <textarea name="excerpt" defaultValue={entry?.excerpt} maxLength={5000} required />
+            {contentType === "treatment" ? (
+              <span className={styles.helpText}>
+                A short, treatment-specific summary shown beneath the page title.
+              </span>
+            ) : null}
           </label>
-          <EditorialContentEditor content={content} images={availableImages} />
+          {contentType === "post" ? (
+            <EditorialContentEditor content={content} images={availableImages} />
+          ) : (
+            <>
+              <input
+                type="hidden"
+                name="contentJson"
+                value={JSON.stringify(content)}
+              />
+              <TreatmentSectionsEditor
+                title={title || entry?.title || "Treatment"}
+                sections={treatmentSections}
+                images={availableImages}
+              />
+            </>
+          )}
         </div>
         {state.error ? <p className={styles.formError} role="alert">{state.error}</p> : null}
         <label className={styles.checkbox}>

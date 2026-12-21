@@ -101,6 +101,7 @@ async function TreatmentsIndexContent() {
                 href={`/${treatment.slug}`}
                 title={treatment.title}
                 excerpt={treatment.excerpt}
+                treatmentSlug={treatment.slug}
                 image={getTreatmentHeroImage(treatment.slug, treatment.featuredImage)}
               />
             ))}

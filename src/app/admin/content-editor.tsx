@@ -20,9 +20,15 @@ function isSafeLink(value: string) {
 export function EditorialContentEditor({
   content,
   images,
+  name = "contentJson",
+  label = "Article content",
+  editorId = "content-editor",
 }: {
   content: EditorialContentNode[];
   images: EditorialImage[];
+  name?: string;
+  label?: string;
+  editorId?: string;
 }) {
   const editorRef = useRef<HTMLDivElement>(null);
   const selectionRef = useRef<Range | null>(null);
@@ -83,11 +89,11 @@ export function EditorialContentEditor({
 
   return (
     <div className={`${styles.field} ${styles.wideField} ${styles.richEditorField}`}>
-      <label id="content-editor-label">Article content</label>
+      <label id={`${editorId}-label`}>{label}</label>
       <div
         className={styles.editorToolbar}
         role="toolbar"
-        aria-label="Content formatting"
+        aria-label={`${label} formatting`}
         onMouseDown={rememberSelection}
       >
         <button type="button" onClick={() => execute("bold")} aria-label="Bold">B</button>
@@ -103,7 +109,7 @@ export function EditorialContentEditor({
           <select
             value={selectedImage}
             onChange={(event) => insertImage(event.target.value)}
-            aria-label="Insert an image into article content"
+            aria-label={`Insert an image into ${label.toLowerCase()}`}
           >
             <option value="">Choose image</option>
             {images.map((image) => (
@@ -117,15 +123,15 @@ export function EditorialContentEditor({
         className={styles.richEditor}
         contentEditable
         suppressContentEditableWarning
-        aria-labelledby="content-editor-label"
+        aria-labelledby={`${editorId}-label`}
         role="textbox"
         aria-multiline="true"
         onInput={saveEditorContent}
         dangerouslySetInnerHTML={{ __html: initialHtml }}
       />
-      <input type="hidden" name="contentJson" value={serialized} />
+      <input type="hidden" name={name} value={serialized} />
       <span className={styles.helpText}>
-        Format text with the toolbar. Changes are saved with the article.
+        Format text with the toolbar. Changes are saved with the content.
       </span>
     </div>
   );

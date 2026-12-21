@@ -11,6 +11,10 @@ import {
   type EditorialEntry,
   type TreatmentEntry,
 } from "@/lib/editorial-content";
+import {
+  buildTreatmentSectionsFromLegacy,
+  parseTreatmentSections,
+} from "@/lib/treatment-sections";
 import { resolvePublicFeaturedImage } from "@/lib/editorial-workflows.mjs";
 import { getMysqlPool, hasDatabaseConfiguration } from "@/lib/mysql";
 
@@ -29,6 +33,7 @@ type EditorialRow = RowDataPacket & {
   excerpt: string;
   featured_image: unknown;
   content: unknown;
+  treatment_sections: unknown;
   published: number | boolean;
   updated_at: string;
   scheduled?: number | boolean;
@@ -132,7 +137,12 @@ function parseEditorialRevisionSnapshot(value: unknown): EditorialEntryInput {
   }
   const rawContent = snapshot.content;
   if (!Array.isArray(rawContent) || rawContent.length === 0) {
-    throw new Error("Invalid editorial revision: content must be a non-empty list.");
+    if (snapshot.type !== "treatment") {
+      throw new Error("Invalid editorial revision: content must be a non-empty list.");
+    }
+  }
+  if (!Array.isArray(rawContent)) {
+    throw new Error("Invalid editorial revision: content must be a list.");
   }
   const content = rawContent.map((node, index) =>
     parseEditorialContentNode(node, `revision.content[${index}]`),
@@ -149,6 +159,17 @@ function parseEditorialRevisionSnapshot(value: unknown): EditorialEntryInput {
     throw new Error("Invalid editorial revision: publication state is invalid.");
   }
   const featuredImage = parseEditorialImage(snapshot.featuredImage, "revision.featuredImage");
+  let treatmentSections = null;
+  if (snapshot.type === "treatment") {
+    treatmentSections = snapshot.treatmentSections === undefined
+      ? buildTreatmentSectionsFromLegacy(
+          stringValue("title", 255),
+          content,
+          featuredImage,
+          slug,
+        )
+      : parseTreatmentSections(snapshot.treatmentSections, "revision.treatmentSections");
+  }
   return {
     type: snapshot.type,
     slug,
@@ -163,6 +184,7 @@ function parseEditorialRevisionSnapshot(value: unknown): EditorialEntryInput {
     excerpt: stringValue("excerpt", 5_000),
     featuredImage,
     content,
+    treatmentSections,
     published: snapshot.published,
   };
 }
@@ -175,6 +197,28 @@ function mapEditorialRow(row: EditorialRow): EditorialEntry {
     throw new Error(`Invalid editorial entry "${row.slug}": content must be a list.`);
   }
 
+  const parsedContent = rawContent.map((node, index) =>
+    parseEditorialContentNode(node, `editorial_entries.${row.slug}.content[${index}]`),
+  );
+  const featuredImage = parseEditorialImage(
+    parseJsonColumn(row.featured_image, "featured_image"),
+    `editorial_entries.${row.slug}.featured_image`,
+  );
+  let treatmentSections: TreatmentEntry["treatmentSections"] = null;
+  if (!isPost) {
+    const rawTreatmentSections = parseJsonColumn(row.treatment_sections, "treatment_sections");
+    treatmentSections = rawTreatmentSections === null
+      ? buildTreatmentSectionsFromLegacy(
+          row.title,
+          parsedContent,
+          featuredImage,
+          row.slug,
+        )
+      : parseTreatmentSections(
+          rawTreatmentSections,
+          `editorial_entries.${row.slug}.treatment_sections`,
+        );
+  }
   const entry = {
     id: row.id,
     slug: row.slug,
@@ -211,13 +255,9 @@ function mapEditorialRow(row: EditorialRow): EditorialEntry {
     publishedAtUtc: importedEntry?.publishedAtUtc ?? row.published_at_utc ?? undefined,
     publicationTimezone: row.publication_timezone,
     excerpt: row.excerpt,
-    featuredImage: parseEditorialImage(
-      parseJsonColumn(row.featured_image, "featured_image"),
-      `editorial_entries.${row.slug}.featured_image`,
-    ),
-    content: rawContent.map((node, index) =>
-      parseEditorialContentNode(node, `editorial_entries.${row.slug}.content[${index}]`),
-    ),
+    featuredImage,
+    content: parsedContent,
+    ...(isPost ? {} : { treatmentSections }),
     published: Boolean(row.published),
     updatedAt: importedEntry?.updatedAt ?? row.updated_at,
   };
@@ -404,7 +444,7 @@ export async function findPublishedEntryBySlug(
     `SELECT id, type, slug, title, seo_title, meta_description, focus_keyword,
       DATE_FORMAT(published_on, '%Y-%m-%d') AS published_on,
       DATE_FORMAT(published_at_utc, '%Y-%m-%dT%H:%i:%sZ') AS published_at_utc,
-      publication_timezone, category, excerpt, featured_image, content, published,
+      publication_timezone, category, excerpt, featured_image, content, treatment_sections, published,
       DATE_FORMAT(updated_at, '%Y-%m-%dT%H:%i:%sZ') AS updated_at
     FROM editorial_entries
     WHERE slug = ? AND published = TRUE AND deleted_at IS NULL
@@ -421,7 +461,7 @@ export async function findEntryById(id: string): Promise<EditorialEntry | undefi
     `SELECT id, type, slug, title, seo_title, meta_description, focus_keyword,
       DATE_FORMAT(published_on, '%Y-%m-%d') AS published_on,
       DATE_FORMAT(published_at_utc, '%Y-%m-%dT%H:%i:%sZ') AS published_at_utc,
-      publication_timezone, category, excerpt, featured_image, content, published,
+      publication_timezone, category, excerpt, featured_image, content, treatment_sections, published,
       DATE_FORMAT(updated_at, '%Y-%m-%dT%H:%i:%sZ') AS updated_at
     FROM editorial_entries WHERE id = ? AND deleted_at IS NULL LIMIT 1`,
     [id],
@@ -443,6 +483,7 @@ export type EditorialEntryInput = {
   excerpt: string;
   featuredImage: EditorialEntry["featuredImage"];
   content: EditorialContentNode[];
+  treatmentSections: TreatmentEntry["treatmentSections"];
   published: boolean;
 };
 
@@ -465,6 +506,7 @@ function entrySnapshot(entry: EditorialEntry) {
     excerpt: entry.excerpt,
     featuredImage: entry.featuredImage,
     content: entry.content,
+    treatmentSections: entry.type === "treatment" ? entry.treatmentSections ?? null : null,
     published: entry.published ?? true,
   };
 }
@@ -526,6 +568,11 @@ async function validateSnapshotMedia(
     }
   };
   visit(snapshot.content);
+  if (snapshot.treatmentSections) {
+    for (const section of snapshot.treatmentSections) {
+      visit(section.content);
+    }
+  }
   if (!expected.size) {
     return;
   }
@@ -566,7 +613,7 @@ async function currentEntryForUpdate(
     `SELECT id, type, slug, title, seo_title, meta_description, focus_keyword,
       DATE_FORMAT(published_on, '%Y-%m-%d') AS published_on,
       DATE_FORMAT(published_at_utc, '%Y-%m-%d %H:%i:%s') AS published_at_utc,
-      publication_timezone, category, excerpt, featured_image, content, published,
+      publication_timezone, category, excerpt, featured_image, content, treatment_sections, published,
       DATE_FORMAT(updated_at, '%Y-%m-%dT%H:%i:%sZ') AS updated_at
     FROM editorial_entries WHERE id = ? AND deleted_at IS ${includeDeleted ? "NOT " : ""}NULL FOR UPDATE`,
     [id],
@@ -583,8 +630,8 @@ export async function createEditorialEntry(entry: EditorialEntryInput, actor: Ed
       `INSERT INTO editorial_entries
         (id, type, slug, title, seo_title, meta_description, focus_keyword,
           published_on, published_at_utc, publication_timezone,
-          category, excerpt, featured_image, content, published)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          category, excerpt, featured_image, content, treatment_sections, published)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
         entry.type === "post" ? "POST" : "TREATMENT",
@@ -600,6 +647,7 @@ export async function createEditorialEntry(entry: EditorialEntryInput, actor: Ed
         entry.excerpt,
         entry.featuredImage ? JSON.stringify(entry.featuredImage) : null,
         JSON.stringify(entry.content),
+        entry.treatmentSections ? JSON.stringify(entry.treatmentSections) : null,
         entry.published,
       ],
     );
@@ -636,7 +684,7 @@ export async function updateEditorialEntry(
       `UPDATE editorial_entries
       SET type = ?, slug = ?, title = ?, seo_title = ?, meta_description = ?, focus_keyword = ?,
         published_on = ?, published_at_utc = ?, publication_timezone = ?, category = ?,
-        excerpt = ?, featured_image = ?, content = ?, published = ?
+        excerpt = ?, featured_image = ?, content = ?, treatment_sections = ?, published = ?
       WHERE id = ? AND deleted_at IS NULL`,
       [
         entry.type === "post" ? "POST" : "TREATMENT",
@@ -652,6 +700,7 @@ export async function updateEditorialEntry(
         entry.excerpt,
         entry.featuredImage ? JSON.stringify(entry.featuredImage) : null,
         JSON.stringify(entry.content),
+        entry.treatmentSections ? JSON.stringify(entry.treatmentSections) : null,
         entry.published,
         id,
       ],
@@ -831,7 +880,7 @@ export async function restoreEditorialRevision(
       `UPDATE editorial_entries
       SET type = ?, slug = ?, title = ?, seo_title = ?, meta_description = ?, focus_keyword = ?,
         published_on = ?, published_at_utc = ?, publication_timezone = ?, category = ?,
-        excerpt = ?, featured_image = ?, content = ?, published = ?
+        excerpt = ?, featured_image = ?, content = ?, treatment_sections = ?, published = ?
       WHERE id = ?`,
       [
         snapshot.type === "post" ? "POST" : "TREATMENT",
@@ -847,6 +896,7 @@ export async function restoreEditorialRevision(
         snapshot.excerpt,
         snapshot.featuredImage ? JSON.stringify(snapshot.featuredImage) : null,
         JSON.stringify(snapshot.content),
+        snapshot.treatmentSections ? JSON.stringify(snapshot.treatmentSections) : null,
         snapshot.published,
         id,
       ],

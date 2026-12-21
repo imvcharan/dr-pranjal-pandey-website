@@ -6,7 +6,13 @@ import { listEditorialMedia } from "@/lib/editorial-media";
 import { EditorialFormClient } from "./editorial-form-client";
 import { utcToLocalDateTime } from "@/lib/publication-time";
 
-export async function EditorialForm({ entry }: { entry?: EditorialEntry }) {
+export async function EditorialForm({
+  entry,
+  defaultType,
+}: {
+  entry?: EditorialEntry;
+  defaultType?: EditorialEntry["type"];
+}) {
   const content = entry?.content ?? [];
   const images = [...getKnownEditorialImages(), ...(await listEditorialMedia())];
   if (entry?.featuredImage && !images.some((image) => image.src === entry.featuredImage?.src)) {
@@ -15,6 +21,7 @@ export async function EditorialForm({ entry }: { entry?: EditorialEntry }) {
   return (
     <EditorialFormClient
       entry={entry}
+      defaultType={defaultType}
       content={content}
       images={images}
       defaultPublishAtLocal={

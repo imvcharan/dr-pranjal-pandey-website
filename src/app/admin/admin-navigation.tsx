@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import styles from "./admin.module.scss";
 
@@ -13,6 +13,7 @@ export function AdminNavigation({
   pendingAppointments: number | null;
 }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [hash, setHash] = useState("");
 
   useEffect(() => {
@@ -22,9 +23,16 @@ export function AdminNavigation({
     return () => window.removeEventListener("hashchange", updateHash);
   }, [pathname]);
 
-  const overviewActive = pathname === "/admin" && hash !== "#entry-list-heading";
+  const treatmentActive =
+    pathname === "/admin" &&
+    hash === "#entry-list-heading" &&
+    searchParams.get("type") === "treatment";
+  const overviewActive =
+    pathname === "/admin" && hash !== "#entry-list-heading";
   const libraryActive =
-    (pathname === "/admin" && hash === "#entry-list-heading") ||
+    (pathname === "/admin" &&
+      hash === "#entry-list-heading" &&
+      searchParams.get("type") !== "treatment") ||
     (pathname.startsWith("/admin/content/") && pathname !== "/admin/content/new");
   const appointmentsActive = pathname.startsWith("/admin/appointments");
   return (
@@ -40,6 +48,12 @@ export function AdminNavigation({
             {pendingAppointments > 99 ? "99+" : pendingAppointments}
           </span>
         ) : null}
+      </Link>
+      <Link
+        href="/admin?type=treatment#entry-list-heading"
+        aria-current={treatmentActive ? "page" : undefined}
+      >
+        Treatments
       </Link>
       <Link
         href="/admin#entry-list-heading"

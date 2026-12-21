@@ -33,7 +33,6 @@ export const treatmentHeroImages: Record<string, EditorialImage> = {
   "sciatica": spineHero,
   "endoscopic-brain-surgery": brainHero,
   "chronic-subdural-hematoma": brainHero,
-  "neuro-infections-treatment-2": backPainHero,
   "hydrocephalus": cerebralPalsyHero,
   "headache-treatment": heroImage("/images/treatment-heroes/headache.png", 2000, 650),
   "migraine-treatment": heroImage("/images/treatment-heroes/migraine.png", 2000, 663),

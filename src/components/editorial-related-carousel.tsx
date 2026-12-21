@@ -111,6 +111,7 @@ export function EditorialRelatedCarousel({
               href={`/${entry.slug}`}
               title={entry.title}
               excerpt={entry.excerpt}
+              treatmentSlug={entry.type === "treatment" ? entry.slug : undefined}
               image={entry.featuredImage}
               label={entry.type === "post" ? "Article" : "Treatment guide"}
               date={entry.type === "post" ? entry.date : undefined}

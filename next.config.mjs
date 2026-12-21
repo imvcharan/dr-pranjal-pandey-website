@@ -12,6 +12,11 @@ const nextConfig = {
       { source: "/appointments", destination: "/contact-us/", permanent: true },
       { source: "/conditions", destination: "/treatments/", permanent: true },
       { source: "/home", destination: "/", permanent: true },
+      {
+        source: "/neuro-infections-treatment-2",
+        destination: "/back-pain-treatment/",
+        permanent: true,
+      },
     ];
   },
   experimental: {

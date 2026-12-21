@@ -97,6 +97,10 @@ export default async function AdminDashboardPage({
     ? Math.round((results.totalPublished / results.totalEntries) * 100)
     : 0;
   const hasActiveFilters = Boolean(query || type || status);
+  const treatmentManagement = type === "treatment";
+  const createHref = treatmentManagement
+    ? "/admin/content/new?type=treatment"
+    : "/admin/content/new";
 
   return (
     <main className={styles.content}>
@@ -104,15 +108,17 @@ export default async function AdminDashboardPage({
         <div>
           <div className={styles.headingEyebrow}>
             <span className={styles.liveIndicator} />
-            Editorial workspace
+            {treatmentManagement ? "Treatment management" : "Editorial workspace"}
           </div>
-          <h1>Your content, in control</h1>
+          <h1>{treatmentManagement ? "Manage treatments" : "Your content, in control"}</h1>
           <p className={styles.subheading}>
-            A clear view of your articles, treatment guides, and publishing pipeline.
+            {treatmentManagement
+              ? "Create, update, and publish treatment pages separately from articles."
+              : "A clear view of your articles, treatments, and publishing pipeline."}
           </p>
         </div>
-        <Link className={styles.primaryButton} href="/admin/content/new">
-          <span aria-hidden="true">+</span> Create content
+        <Link className={styles.primaryButton} href={createHref}>
+          <span aria-hidden="true">+</span> {treatmentManagement ? "Create treatment" : "Create content"}
         </Link>
       </header>
 
@@ -139,7 +145,7 @@ export default async function AdminDashboardPage({
           <span className={styles.statIcon} aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="M12 3.5v17M3.5 12h17M6 6l12 12M18 6 6 18" /></svg>
           </span>
-          <span className={styles.statLabel}>Treatment guides</span>
+          <span className={styles.statLabel}>Treatments</span>
           <strong className={styles.statValue}>{results.totalTreatments}</strong>
           <span className={styles.statFootnote}>Care and treatment pages</span>
         </article>
@@ -196,7 +202,7 @@ export default async function AdminDashboardPage({
         <div className={styles.panelHeading}>
           <div>
             <p className={styles.panelEyebrow}>Library</p>
-            <h2 id="entry-list-heading">All content</h2>
+            <h2 id="entry-list-heading">{treatmentManagement ? "Treatments" : "All content"}</h2>
           </div>
           <span className={styles.resultCount}>
             {results.totalFiltered} {results.totalFiltered === 1 ? "item" : "items"}
@@ -215,7 +221,7 @@ export default async function AdminDashboardPage({
             <select name="type" defaultValue={type ?? ""}>
               <option value="">All types</option>
               <option value="post">Articles</option>
-              <option value="treatment">Treatment guides</option>
+              <option value="treatment">Treatments</option>
             </select>
           </label>
           <label className={styles.filterSelect}>
@@ -273,7 +279,7 @@ export default async function AdminDashboardPage({
                   <span className={styles.typeIcon} aria-hidden="true">
                     {entry.type === "post" ? "A" : "+"}
                   </span>
-                  {entry.type === "post" ? "Article" : "Treatment guide"}
+                  {entry.type === "post" ? "Article" : "Treatment"}
                 </span>
               </td>
               <td>
@@ -338,7 +344,7 @@ export default async function AdminDashboardPage({
               {hasActiveFilters
                 ? "Try a different search or clear the filters to see all your content."
                 : results.totalEntries === 0
-                  ? "Create your first article or treatment guide, or restore your existing library with the one-time seed in your app environment."
+                  ? "Create your first article or treatment page, or restore your existing library with the one-time seed in your app environment."
                   : "There are no items in this view yet. Create a new item to get started."}
             </p>
             <div className={styles.emptyActions}>
@@ -347,8 +353,8 @@ export default async function AdminDashboardPage({
                   Clear filters
                 </Link>
               ) : null}
-              <Link className={styles.primaryButton} href="/admin/content/new">
-                <span aria-hidden="true">+</span> Create your first item
+              <Link className={styles.primaryButton} href={createHref}>
+                <span aria-hidden="true">+</span> {treatmentManagement ? "Create your first treatment" : "Create your first item"}
               </Link>
             </div>
           </div>
