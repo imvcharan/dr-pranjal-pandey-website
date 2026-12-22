@@ -43,9 +43,6 @@ export function EditorialFormClient({
     uploadEditorialMediaAction,
     {},
   );
-  const [featuredImage, setFeaturedImage] = useState<string | null>(
-    entry?.featuredImage ? JSON.stringify(entry.featuredImage) : null,
-  );
   const [title, setTitle] = useState(entry?.title ?? "");
   const [treatmentSections] = useState<TreatmentSection[]>(() => {
     if (entry?.type === "treatment" && entry.treatmentSections !== undefined) {
@@ -75,13 +72,6 @@ export function EditorialFormClient({
         ...images.filter((image) => image.src !== uploadState.image?.src),
       ]
     : images;
-  const featuredImageValue =
-    featuredImage === null
-      ? uploadState.image
-        ? JSON.stringify(uploadState.image)
-        : ""
-      : featuredImage;
-
   function updateTitle(value: string) {
     setTitle(value);
     if (!slugEdited) {
@@ -124,28 +114,63 @@ export function EditorialFormClient({
           </div>
         ) : null}
       </header>
-      <form action={uploadAction} className={`${styles.panel} ${styles.mediaUploadPanel}`}>
-        <div>
-          <h2>Upload a featured image</h2>
+      <section
+        className={`${styles.panel} ${styles.mediaUploadPanel}`}
+        aria-labelledby="featured-image-heading"
+      >
+        <div className={styles.mediaUploadIntro}>
+          <h2 id="featured-image-heading">Featured image</h2>
           <p>
-            PNG, JPEG or WebP, up to 5 MB. Uploads are public immediately, including drafts.
-            Use only images cleared for public use; never upload patient-identifiable or confidential images.
+            Choose an existing library image or upload a new one. Uploads are public immediately,
+            including drafts; use only cleared images and never upload patient-identifiable or
+            confidential images.
           </p>
         </div>
-        <label className={styles.field}>
-          Image file
-          <input name="file" type="file" accept="image/png,image/jpeg,image/webp" required />
+        <label className={`${styles.field} ${styles.mediaLibraryField}`}>
+          Choose from library
+          <select
+            key={uploadState.image?.src ?? "featured-image"}
+            name="featuredImage"
+            form="editorial-entry-form"
+            defaultValue={
+              uploadState.image
+                ? JSON.stringify(uploadState.image)
+                : entry?.featuredImage
+                  ? JSON.stringify(entry.featuredImage)
+                  : ""
+            }
+          >
+            <option value="">No featured image</option>
+            {availableImages.map((image) => (
+              <option key={image.src} value={JSON.stringify(image)}>
+                {image.alt || image.src}
+              </option>
+            ))}
+          </select>
+          <span className={styles.helpText}>
+            An uploaded image is selected automatically.
+          </span>
         </label>
-        <label className={styles.field}>
-          Alternative text
-          <input name="altText" maxLength={500} required />
-        </label>
-        {uploadState.error ? <p className={styles.formError} role="alert">{uploadState.error}</p> : null}
-        <button className={styles.secondaryButton} type="submit" disabled={uploadPending}>
-          {uploadPending ? "Uploading…" : "Upload and select"}
-        </button>
-      </form>
-      <form action={action} className={`${styles.panel} ${styles.formPanel}`}>
+        <form action={uploadAction} className={styles.mediaUploadForm}>
+          <label className={styles.field}>
+            Upload new image (PNG, JPEG or WebP, up to 5 MB)
+            <input name="file" type="file" accept="image/png,image/jpeg,image/webp" required />
+          </label>
+          <label className={styles.field}>
+            Alternative text
+            <input name="altText" maxLength={500} required />
+          </label>
+          {uploadState.error ? <p className={styles.formError} role="alert">{uploadState.error}</p> : null}
+          <button className={styles.secondaryButton} type="submit" disabled={uploadPending}>
+            {uploadPending ? "Uploading…" : "Upload and select"}
+          </button>
+        </form>
+      </section>
+      <form
+        id="editorial-entry-form"
+        action={action}
+        className={`${styles.panel} ${styles.formPanel}`}
+      >
         <input type="hidden" name="type" value={entryType} />
         {entry ? <input type="hidden" name="id" value={entry.id} /> : null}
         <div className={styles.formGrid}>
@@ -244,24 +269,6 @@ export function EditorialFormClient({
             </label>
           ) : null}
           <label className={`${styles.field} ${styles.wideField}`}>
-            Featured image
-            <select
-              name="featuredImage"
-              value={featuredImageValue}
-              onChange={(event) => setFeaturedImage(event.target.value)}
-            >
-              <option value="">No featured image</option>
-              {availableImages.map((image) => (
-                <option key={image.src} value={JSON.stringify(image)}>
-                  {image.alt || image.src}
-                </option>
-              ))}
-            </select>
-            <span className={styles.helpText}>
-              Select an existing library image or upload a new one above.
-            </span>
-          </label>
-          <label className={`${styles.field} ${styles.wideField}`}>
             {entryType === "treatment"
               ? "Treatment page introduction"
               : "Blog summary"}
@@ -315,7 +322,7 @@ export function EditorialFormClient({
           </button>
           <Link
             className={styles.secondaryButton}
-            href={`/admin?type=${entryType}#entry-list-heading`}
+            href={`/admin/library?type=${entryType}#entry-list-heading`}
           >
             Cancel
           </Link>

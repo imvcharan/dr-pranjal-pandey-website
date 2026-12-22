@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
 import styles from "./admin.module.scss";
 
 export function AdminNavigation({
@@ -14,28 +13,13 @@ export function AdminNavigation({
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [hash, setHash] = useState("");
-
-  useEffect(() => {
-    const updateHash = () => setHash(window.location.hash);
-    updateHash();
-    window.addEventListener("hashchange", updateHash);
-    return () => window.removeEventListener("hashchange", updateHash);
-  }, [pathname]);
-
   const treatmentActive =
-    pathname === "/admin" &&
-    hash === "#entry-list-heading" &&
-    searchParams.get("type") === "treatment";
+    pathname === "/admin/library" && searchParams.get("type") === "treatment";
   const blogActive =
-    pathname === "/admin" &&
-    hash === "#entry-list-heading" &&
-    searchParams.get("type") === "post";
-  const overviewActive =
-    pathname === "/admin" && hash !== "#entry-list-heading";
+    pathname === "/admin/library" && searchParams.get("type") === "post";
+  const overviewActive = pathname === "/admin";
   const libraryActive =
-    (pathname === "/admin" &&
-      hash === "#entry-list-heading" &&
+    (pathname === "/admin/library" &&
       !searchParams.get("type")) ||
     (pathname.startsWith("/admin/content/") && pathname !== "/admin/content/new");
   const blogCreateActive =
@@ -58,19 +42,19 @@ export function AdminNavigation({
         ) : null}
       </Link>
       <Link
-        href="/admin?type=post#entry-list-heading"
+        href="/admin/library?type=post#entry-list-heading"
         aria-current={blogActive ? "page" : undefined}
       >
         Blogs
       </Link>
       <Link
-        href="/admin?type=treatment#entry-list-heading"
+        href="/admin/library?type=treatment#entry-list-heading"
         aria-current={treatmentActive ? "page" : undefined}
       >
         Treatments
       </Link>
       <Link
-        href="/admin#entry-list-heading"
+        href="/admin/library#entry-list-heading"
         aria-current={libraryActive ? "page" : undefined}
       >
         All content

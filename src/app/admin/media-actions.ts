@@ -17,13 +17,13 @@ export type MediaUploadState = {
 };
 
 export async function uploadEditorialMediaAction(
-  _previousState: MediaUploadState,
+  previousState: MediaUploadState,
   formData: FormData,
 ): Promise<MediaUploadState> {
   const actor = await requireAdmin();
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) {
-    return { error: "Choose an image to upload." };
+    return { error: "Choose an image to upload.", image: previousState.image };
   }
   try {
     const image = await createEditorialMedia(
@@ -34,7 +34,7 @@ export async function uploadEditorialMediaAction(
     return { image };
   } catch (error) {
     if (error instanceof EditorialMediaInputError) {
-      return { error: error.message };
+      return { error: error.message, image: previousState.image };
     }
     const databaseMessage = getDatabaseFailureMessage(error);
     if (databaseMessage) {
@@ -42,7 +42,10 @@ export async function uploadEditorialMediaAction(
         ? error.code
         : undefined;
       console.error("Admin media upload database failure:", code ?? "unknown database error");
-      return { error: `Could not store the image. ${databaseMessage}` };
+      return {
+        error: `Could not store the image. ${databaseMessage}`,
+        image: previousState.image,
+      };
     }
     throw error;
   }

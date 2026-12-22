@@ -157,7 +157,6 @@ export default function Home() {
 async function HomeContent() {
   const entries = await listPublicEditorialEntries();
   const blogPosts = entries.filter((entry) => entry.type === "post");
-  const treatments = entries.filter((entry) => entry.type === "treatment");
 
   return (
     <main>

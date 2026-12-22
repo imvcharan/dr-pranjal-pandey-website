@@ -117,6 +117,7 @@ export type EditorialAdminFilters = {
   query?: string;
   type?: "post" | "treatment";
   status?: "published" | "scheduled" | "draft";
+  image?: "missing";
   page: number;
   pageSize: number;
   sort?: "title" | "type" | "status" | "updated";
@@ -132,6 +133,7 @@ export type EditorialAdminPage = {
   totalPublished: number;
   totalDrafts: number;
   totalScheduled: number;
+  totalMissingFeaturedImages: number;
 };
 
 function parseJsonColumn(value: unknown, column: string): unknown {
@@ -429,6 +431,7 @@ export async function listAdminEditorialEntries(
       totalPublished: allEntries.length,
       totalDrafts: 0,
       totalScheduled: 0,
+      totalMissingFeaturedImages: allEntries.filter((entry) => !entry.featuredImage).length,
     };
   }
 
@@ -449,6 +452,9 @@ export async function listAdminEditorialEntries(
     conditions.push("published = TRUE AND COALESCE(published_at_utc, CONCAT(published_on, ' 00:00:00')) > UTC_TIMESTAMP()");
   } else if (filters.status === "published") {
     conditions.push("published = TRUE AND COALESCE(published_at_utc, CONCAT(published_on, ' 00:00:00')) <= UTC_TIMESTAMP()");
+  }
+  if (filters.image === "missing") {
+    conditions.push("(featured_image IS NULL OR JSON_TYPE(featured_image) = 'NULL')");
   }
   conditions.push("deleted_at IS NULL");
   const where = `WHERE ${conditions.join(" AND ")}`;
@@ -475,13 +481,15 @@ export async function listAdminEditorialEntries(
     total_published: number;
     total_drafts: number;
     total_scheduled: number;
+    total_missing_featured_images: number;
   }>>(
     `SELECT COUNT(*) AS total_entries,
       SUM(type = 'POST') AS total_posts,
       SUM(type = 'TREATMENT') AS total_treatments,
       SUM(published = TRUE AND COALESCE(published_at_utc, CONCAT(published_on, ' 00:00:00')) <= UTC_TIMESTAMP()) AS total_published,
       SUM(published = FALSE) AS total_drafts,
-      SUM(published = TRUE AND COALESCE(published_at_utc, CONCAT(published_on, ' 00:00:00')) > UTC_TIMESTAMP()) AS total_scheduled
+      SUM(published = TRUE AND COALESCE(published_at_utc, CONCAT(published_on, ' 00:00:00')) > UTC_TIMESTAMP()) AS total_scheduled,
+      SUM(featured_image IS NULL OR JSON_TYPE(featured_image) = 'NULL') AS total_missing_featured_images
     FROM editorial_entries ${countScope}${countScope ? " AND" : " WHERE"} deleted_at IS NULL`,
     countScopeValues,
   );
@@ -511,6 +519,7 @@ export async function listAdminEditorialEntries(
     totalPublished: Number(counts.total_published ?? 0),
     totalDrafts: Number(counts.total_drafts ?? 0),
     totalScheduled: Number(counts.total_scheduled ?? 0),
+    totalMissingFeaturedImages: Number(counts.total_missing_featured_images ?? 0),
   };
 }
 

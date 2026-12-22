@@ -335,7 +335,7 @@ function adminContentNoticePath(type: EditorialContentType | undefined, notice: 
     params.set("type", type);
   }
   params.set("notice", notice);
-  return `/admin?${params.toString()}#entry-list-heading`;
+  return `/admin/library?${params.toString()}#entry-list-heading`;
 }
 
 async function saveEditorialEntryForType(
@@ -390,7 +390,7 @@ async function saveEditorialEntryForType(
     }
     revalidateEditorialPages(previous.slug);
     revalidateEditorialPages(savedEntry.slug);
-    redirect(`/admin?type=${expectedType}&notice=saved#entry-list-heading`);
+    redirect(`/admin/library?type=${expectedType}&notice=saved#entry-list-heading`);
   }
 
   try {
@@ -406,7 +406,7 @@ async function saveEditorialEntryForType(
     throw error;
   }
   revalidateEditorialPages(entry.slug);
-  redirect(`/admin?type=${expectedType}&notice=created#entry-list-heading`);
+  redirect(`/admin/library?type=${expectedType}&notice=created#entry-list-heading`);
 }
 
 export async function saveBlogEntryAction(
