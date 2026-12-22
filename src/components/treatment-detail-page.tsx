@@ -4,7 +4,6 @@ import { AppointmentForm } from "@/app/appointments/appointment-form";
 import { BreadcrumbJsonLd } from "@/components/breadcrumb-json-ld";
 import { DoctorProfileSection } from "@/components/doctor-profile-section";
 import { EditorialCard } from "@/components/editorial-card";
-import { TreatmentSectionReader } from "@/components/treatment-section-reader";
 import { YouTubeVideoPreview } from "@/components/youtube-video-preview";
 import {
   EditorialContent,
@@ -21,7 +20,10 @@ import {
   contactDetails,
 } from "@/lib/site-content";
 import { stripFullStopsFromHeading } from "@/lib/heading-text";
-import { getTreatmentHeroImage } from "@/lib/treatment-hero-images";
+import {
+  getTreatmentHeroImage,
+  getUniqueTreatmentCardImages,
+} from "@/lib/treatment-hero-images";
 import { getTreatmentVideoIds } from "@/lib/treatment-videos";
 import {
   buildTreatmentSectionsFromLegacy,
@@ -112,9 +114,11 @@ function getTreatmentArticleContent(nodes: EditorialContentNode[]) {
 export function TreatmentDetailPage({
   entry,
   relatedEntries,
+  allTreatmentEntries,
 }: {
   entry: TreatmentEntry;
   relatedEntries: EditorialSummary[];
+  allTreatmentEntries: EditorialSummary[];
 }) {
   const title = stripFullStopsFromHeading(entry.title);
   const heroImage = getTreatmentHeroImage(entry.slug, entry.featuredImage);
@@ -133,6 +137,7 @@ export function TreatmentDetailPage({
   const articleContent = getTreatmentArticleContent(entry.content);
   const videoIds = getTreatmentVideoIds(entry.slug);
   const editorialHeadings = getEditorialHeadings(articleContent);
+  const allTreatmentCardImages = getUniqueTreatmentCardImages(allTreatmentEntries);
   const renderTreatmentSection = (section: TreatmentSection) => {
     const sectionTitle = getTreatmentSectionTitle(section.key, entry.title);
     const sectionContentIds = getEditorialHeadings(section.content, true);
@@ -157,11 +162,6 @@ export function TreatmentDetailPage({
     );
   };
   const sectionCards = visibleTreatmentSections.map(renderTreatmentSection);
-  const readerSections = visibleTreatmentSections.map((section) => ({
-    key: section.key,
-    number: String(treatmentSectionKeys.indexOf(section.key) + 1).padStart(2, "0"),
-    title: getTreatmentSectionTitle(section.key, entry.title),
-  }));
 
   return (
     <main className="treatment-detail-page">
@@ -217,9 +217,7 @@ export function TreatmentDetailPage({
         <div className="container treatment-detail-layout">
           <article className="treatment-detail-article">
             {visibleTreatmentSections.length > 0 ? (
-              <TreatmentSectionReader sections={readerSections}>
-                {sectionCards}
-              </TreatmentSectionReader>
+              <div className="treatment-section-list">{sectionCards}</div>
             ) : (
               <EditorialContent
                 nodes={articleContent}
@@ -303,7 +301,7 @@ export function TreatmentDetailPage({
                   title={related.title}
                   excerpt={related.excerpt}
                   treatmentSlug={related.slug}
-                  image={getTreatmentHeroImage(related.slug, related.featuredImage)}
+                  image={allTreatmentCardImages.get(related.slug) ?? null}
                 />
               ))}
             </div>

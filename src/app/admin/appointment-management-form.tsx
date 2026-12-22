@@ -2,7 +2,10 @@
 
 import { useActionState } from "react";
 import type { AppointmentRecord } from "@/lib/appointment-data";
-import type { AppointmentStatus } from "@/lib/appointment-workflows.mjs";
+import {
+  canChangeAppointmentStatus,
+  type AppointmentStatus,
+} from "@/lib/appointment-workflows.mjs";
 import {
   updateAppointmentAction,
   type AppointmentUpdateActionState,
@@ -33,7 +36,9 @@ export function AppointmentManagementForm({
       <label className={styles.field}>
         Request status
         <select name="status" defaultValue={appointment.status} required>
-          {statuses.map((status) => (
+          {statuses.filter((status) =>
+            canChangeAppointmentStatus(appointment.status, status.value),
+          ).map((status) => (
             <option key={status.value} value={status.value}>{status.label}</option>
           ))}
         </select>

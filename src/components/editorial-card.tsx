@@ -54,8 +54,11 @@ export function EditorialCard({
             sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 1100px) 46vw, 30vw"
           />
         ) : (
-          <span className="editorial-card-placeholder" aria-hidden="true">
-            Brain &amp; spine care
+          <span
+            className={`editorial-card-placeholder${treatmentSlug ? " editorial-card-treatment-placeholder" : ""}`}
+            aria-hidden="true"
+          >
+            {treatmentSlug ? null : "Brain & spine care"}
           </span>
         )}
       </span>

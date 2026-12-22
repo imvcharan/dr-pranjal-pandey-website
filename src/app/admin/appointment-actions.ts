@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin-auth";
 import {
   AppointmentUpdateError,
+  getAppointmentUpdateState,
   updateAppointment,
 } from "@/lib/appointment-data";
 import {
@@ -27,6 +28,24 @@ export async function updateAppointmentAction(
     return { error: "This appointment request could not be identified. Reload the page and try again." };
   }
 
+  let existingAppointment;
+  try {
+    existingAppointment = await getAppointmentUpdateState(id);
+  } catch (error) {
+    const databaseMessage = getDatabaseFailureMessage(error);
+    if (databaseMessage) {
+      const code = error && typeof error === "object" && "code" in error
+        ? error.code
+        : "unknown database error";
+      console.error("Appointment lookup database failure:", code);
+      return { error: `Could not load this appointment. ${databaseMessage}` };
+    }
+    throw error;
+  }
+  if (!existingAppointment) {
+    return { error: "This appointment request no longer exists. Reload the page and try again." };
+  }
+
   let update;
   try {
     update = normalizeAppointmentUpdate({
@@ -34,7 +53,7 @@ export async function updateAppointmentAction(
       consultationMode: formData.get("consultationMode"),
       scheduledDate: formData.get("scheduledDate"),
       scheduledTime: formData.get("scheduledTime"),
-    });
+    }, new Date(), existingAppointment);
   } catch (error) {
     if (error instanceof AppointmentInputError) {
       return { error: error.message };

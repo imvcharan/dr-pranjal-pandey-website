@@ -286,14 +286,13 @@ export function buildTreatmentSectionsFromLegacy(
         removedSectionHeadingLevel = Number(node.tag.slice(1));
         continue;
       }
-      const nextSection = classifyTreatmentHeading(heading);
-      if (
-        removedSectionHeadingLevel !== null &&
-        (Number(node.tag.slice(1)) > removedSectionHeadingLevel || !nextSection)
-      ) {
-        continue;
+      if (removedSectionHeadingLevel !== null) {
+        if (Number(node.tag.slice(1)) > removedSectionHeadingLevel) {
+          continue;
+        }
+        removedSectionHeadingLevel = null;
       }
-      removedSectionHeadingLevel = null;
+      const nextSection = classifyTreatmentHeading(heading);
       activeSection = nextSection ?? activeSection;
     }
     if (skipRelatedTreatments || removedSectionHeadingLevel !== null) {

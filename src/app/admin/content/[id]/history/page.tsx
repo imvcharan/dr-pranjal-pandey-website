@@ -36,6 +36,11 @@ export default async function EditorialHistoryPage({
       {notice === "revision-restored" ? (
         <p className={styles.notice} role="status">Revision restored.</p>
       ) : null}
+      {query.error === "slug-conflict" ? (
+        <p className={styles.formError} role="alert">
+          This revision&apos;s URL slug is now in use by another page. Change that page&apos;s slug before restoring this version.
+        </p>
+      ) : null}
       <section className={styles.panel}>
         <div className={styles.panelHeading}>
           <h2>Saved versions</h2>

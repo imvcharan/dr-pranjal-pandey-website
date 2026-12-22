@@ -12,6 +12,13 @@ export function resolvePublicFeaturedImage<T>(
   importedImage: T | null,
 ): T | null;
 
+export function getUniqueEditorialCardImages<T extends { src: string } | null>(
+  entries: Array<{ slug: string; image: T }>,
+  rejectedSources?: string[],
+): Map<string, NonNullable<T>>;
+
+export function isReservedEditorialSlug(slug: string): boolean;
+
 export function getPublicationDateForSave(
   currentDate: string,
   currentPublishedAtUtc: string | undefined,

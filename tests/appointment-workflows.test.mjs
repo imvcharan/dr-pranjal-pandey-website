@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   AppointmentInputError,
   canChangeAppointmentStatus,
+  getLatestClinicRequestDate,
   normalizeAppointmentRequest,
   normalizeAppointmentUpdate,
 } from "../src/lib/appointment-workflows.mjs";
@@ -66,6 +67,41 @@ test("rejects past or malformed preferred appointment times", () => {
   );
 });
 
+test("limits patient requests to 90 days ahead using the clinic timezone", () => {
+  const lastAllowedDate = getLatestClinicRequestDate(now);
+  assert.equal(lastAllowedDate, "2027-03-17");
+
+  assert.doesNotThrow(
+    () => normalizeAppointmentRequest(
+      {
+        patientName: "Sam Patient",
+        phone: "8800924351",
+        email: "",
+        consultationMode: "IN_PERSON",
+        preferredDate: lastAllowedDate,
+        preferredTime: "10:00",
+        consent: true,
+      },
+      now,
+    ),
+  );
+  assert.throws(
+    () => normalizeAppointmentRequest(
+      {
+        patientName: "Sam Patient",
+        phone: "8800924351",
+        email: "",
+        consultationMode: "IN_PERSON",
+        preferredDate: "2027-03-18",
+        preferredTime: "10:00",
+        consent: true,
+      },
+      now,
+    ),
+    /within the next 90 days/,
+  );
+});
+
 test("requires a future confirmed slot and keeps supported status transitions", () => {
   assert.throws(
     () => normalizeAppointmentUpdate(
@@ -99,4 +135,43 @@ test("requires a future confirmed slot and keeps supported status transitions", 
   assert.equal(canChangeAppointmentStatus("PENDING", "CONTACTED"), true);
   assert.equal(canChangeAppointmentStatus("CONFIRMED", "COMPLETED"), true);
   assert.equal(canChangeAppointmentStatus("COMPLETED", "PENDING"), false);
+});
+
+test("keeps an existing past confirmed slot when editing other appointment details", () => {
+  const existing = {
+    status: "CONFIRMED",
+    scheduledDate: "2026-12-17",
+    scheduledTime: "14:00",
+  };
+  assert.deepEqual(
+    normalizeAppointmentUpdate(
+      {
+        status: "CONFIRMED",
+        consultationMode: "ONLINE",
+        scheduledDate: existing.scheduledDate,
+        scheduledTime: existing.scheduledTime,
+      },
+      now,
+      existing,
+    ),
+    {
+      status: "CONFIRMED",
+      consultationMode: "ONLINE",
+      scheduledDate: existing.scheduledDate,
+      scheduledTime: existing.scheduledTime,
+    },
+  );
+  assert.throws(
+    () => normalizeAppointmentUpdate(
+      {
+        status: "CONFIRMED",
+        consultationMode: "ONLINE",
+        scheduledDate: "2026-12-17",
+        scheduledTime: "13:00",
+      },
+      now,
+      existing,
+    ),
+    AppointmentInputError,
+  );
 });

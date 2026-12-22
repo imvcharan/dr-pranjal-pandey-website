@@ -34,6 +34,12 @@ export function getClinicDate(now = new Date()) {
   return clinicClock(now).date;
 }
 
+export function getLatestClinicRequestDate(now = new Date()) {
+  const maximumDate = new Date(`${getClinicDate(now)}T00:00:00.000Z`);
+  maximumDate.setUTCDate(maximumDate.getUTCDate() + 90);
+  return maximumDate.toISOString().slice(0, 10);
+}
+
 function isValidDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return false;
@@ -42,7 +48,7 @@ function isValidDate(value) {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
-function isFutureClinicTime(date, time, now = new Date()) {
+export function isFutureClinicTime(date, time, now = new Date()) {
   const current = clinicClock(now);
   return date > current.date || (date === current.date && time > current.time);
 }
@@ -87,6 +93,9 @@ export function normalizeAppointmentRequest(input, now = new Date()) {
   if (!isFutureClinicTime(preferredDate, preferredTime, now)) {
     throw new AppointmentInputError("Choose a future date and time in India Standard Time.");
   }
+  if (preferredDate > getLatestClinicRequestDate(now)) {
+    throw new AppointmentInputError("Choose a preferred date within the next 90 days.");
+  }
   if (input.consent !== true) {
     throw new AppointmentInputError("Please agree to be contacted about this appointment request.");
   }
@@ -101,7 +110,7 @@ export function normalizeAppointmentRequest(input, now = new Date()) {
   };
 }
 
-export function normalizeAppointmentUpdate(input, now = new Date()) {
+export function normalizeAppointmentUpdate(input, now = new Date(), existingAppointment) {
   const status = stringValue(input.status);
   const consultationMode = stringValue(input.consultationMode);
   if (!appointmentStatuses.has(status)) {
@@ -120,7 +129,11 @@ export function normalizeAppointmentUpdate(input, now = new Date()) {
   if (!isValidDate(scheduledDate) || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(scheduledTime)) {
     throw new AppointmentInputError("A confirmed appointment needs a valid scheduled date and time.");
   }
-  if (!isFutureClinicTime(scheduledDate, scheduledTime, now)) {
+  const keepsExistingConfirmedTime =
+    existingAppointment?.status === "CONFIRMED" &&
+    existingAppointment.scheduledDate === scheduledDate &&
+    existingAppointment.scheduledTime === scheduledTime;
+  if (!isFutureClinicTime(scheduledDate, scheduledTime, now) && !keepsExistingConfirmedTime) {
     throw new AppointmentInputError("A new confirmed appointment must be in the future (India Standard Time).");
   }
 

@@ -27,7 +27,10 @@ import {
   toSentenceCaseHeading,
 } from "@/lib/heading-text";
 import { getEditorialMetadata } from "@/lib/editorial-seo";
-import { getTreatmentHeroImage } from "@/lib/treatment-hero-images";
+import {
+  getTreatmentHeroImage,
+  getUniqueTreatmentCardImages,
+} from "@/lib/treatment-hero-images";
 
 const siteUrl = "https://www.drpranjal.com";
 
@@ -225,6 +228,7 @@ async function EditorialDetailContent({ params }: EditorialPageProps) {
       <TreatmentDetailPage
         entry={entry}
         relatedEntries={getRelatedEntries(entry, treatmentEntries, 4, true)}
+        allTreatmentEntries={treatmentEntries}
       />
     );
   }
@@ -236,6 +240,11 @@ async function EditorialDetailContent({ params }: EditorialPageProps) {
   const relatedEntries = getRelatedEntries(entry, relatedSources, 8, blogPost);
   const { sidebarEntries, carouselEntries } =
     partitionRelatedEntries(relatedEntries);
+  const treatmentCardImages = Object.fromEntries(
+    getUniqueTreatmentCardImages(
+      publicEntries.filter((candidate) => candidate.type === "treatment"),
+    ),
+  );
   const hasInlineFeaturedImage =
     entry.featuredImage &&
     containsImage(entry.content, entry.featuredImage.src);
@@ -488,7 +497,10 @@ async function EditorialDetailContent({ params }: EditorialPageProps) {
                 <span aria-hidden="true">↗</span>
               </Link>
             </div>
-            <EditorialRelatedCarousel entries={carouselEntries} />
+            <EditorialRelatedCarousel
+              entries={carouselEntries}
+              treatmentCardImages={treatmentCardImages}
+            />
           </div>
         </section>
       ) : null}

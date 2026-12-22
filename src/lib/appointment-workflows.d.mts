@@ -42,6 +42,8 @@ export type NormalizedAppointmentUpdate = {
 export class AppointmentInputError extends Error {}
 
 export function getClinicDate(now?: Date): string;
+export function getLatestClinicRequestDate(now?: Date): string;
+export function isFutureClinicTime(date: string, time: string, now?: Date): boolean;
 export function normalizeAppointmentRequest(
   input: AppointmentRequestInput,
   now?: Date,
@@ -49,6 +51,11 @@ export function normalizeAppointmentRequest(
 export function normalizeAppointmentUpdate(
   input: AppointmentUpdateInput,
   now?: Date,
+  existingAppointment?: {
+    status: AppointmentStatus;
+    scheduledDate: string | null;
+    scheduledTime: string | null;
+  },
 ): NormalizedAppointmentUpdate;
 export function canChangeAppointmentStatus(
   current: AppointmentStatus,

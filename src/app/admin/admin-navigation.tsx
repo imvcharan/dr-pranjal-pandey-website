@@ -70,6 +70,9 @@ export function AdminNavigation({
       <Link href="/admin/trash" aria-current={pathname === "/admin/trash" ? "page" : undefined}>
         Trash
       </Link>
+      <Link href="/admin/media" aria-current={pathname.startsWith("/admin/media") ? "page" : undefined}>
+        Media library
+      </Link>
       {showTeam ? (
         <>
           <Link href="/admin/users" aria-current={pathname.startsWith("/admin/users") ? "page" : undefined}>

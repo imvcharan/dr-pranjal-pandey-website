@@ -1,0 +1,23 @@
+{
+  "Neurocysticercosis": ["neurocysticercosis"],
+  "Minimally Invasive Spine Surgery": ["minimally-invasive-spine-surgery"],
+  "Intradural Extramedullary Tumour Surgery": ["intradural-extramedullar-tumor"],
+  "Atlanto-Axial Dislocation Specialist": ["atlanto-axial-dislocation"],
+  "Cervical Spondylotic Myelopathy Treatment": ["cervical-spondylotic-myleopathy"],
+  "Spondylolisthesis Treatment": ["spondylolisthesis"],
+  "Lumbar PIVD Treatment": ["lumbar-pivd"],
+  "Sciatica Treatment": ["sciatica"],
+  "Endoscopic Brain Surgery": ["endoscopic-brain-surgery"],
+  "Chronic Subdural Hematoma Treatment": ["chronic-subdural-hematoma"],
+  "Back Pain Treatment": ["back-pain-treatment"],
+  "Hydrocephalus Treatment": ["hydrocephalus"],
+  "Headache Treatment": ["headache-treatment"],
+  "Migraine Treatment": ["migraine-treatment"],
+  "Neuro Infections Treatment": ["neuro-infections-treatment"],
+  "Spine Disorders Treatment": ["spine-disorders-treatment"],
+  "Epilepsy Treatment": ["epilepsy-treatment"],
+  "Dementia Treatment": ["dementia-treatment"],
+  "Stroke Paralysis Treatment": ["stroke-paralysis-treatment"],
+  "Brain Hemorrhage Treatment": ["brain-hemorrhage-treatment"],
+  "Brain Tumor Treatment and Surgery": ["brain-tumor-surgery-delhi"]
+}

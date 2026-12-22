@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { RowDataPacket } from "mysql2";
 import {
   canChangeAppointmentStatus,
+  isFutureClinicTime,
   type AppointmentStatus,
   type ConsultationMode,
   type NormalizedAppointmentRequest,
@@ -49,11 +50,13 @@ type AppointmentRow = RowDataPacket & {
 };
 
 export class AppointmentUpdateError extends Error {
-  constructor(readonly kind: "not_found" | "invalid_transition") {
+  constructor(readonly kind: "not_found" | "invalid_transition" | "invalid_schedule") {
     super(
       kind === "not_found"
         ? "This appointment request no longer exists."
-        : "That status change is not allowed. Reload the page and try again.",
+        : kind === "invalid_transition"
+          ? "That status change is not allowed. Reload the page and try again."
+          : "A past appointment time can only be kept when it is already confirmed.",
     );
   }
 }
@@ -78,7 +81,7 @@ function mapAppointment(row: AppointmentRow): AppointmentRecord {
 export async function createAppointmentRequest(
   request: NormalizedAppointmentRequest,
   requesterIpHash: string,
-) {
+): Promise<string | false> {
   const pool = getMysqlPool();
   await pool.execute(
     `DELETE FROM appointment_request_limits
@@ -117,13 +120,14 @@ export async function createAppointmentRequest(
       WHERE ip_hash = ?`,
       [Number(limit.window_expired), Number(limit.window_expired), requesterIpHash],
     );
+    const id = randomUUID();
     await connection.execute(
       `INSERT INTO appointments
         (id, patient_name, phone, email, consultation_mode, requested_date,
           requested_time, requester_ip_hash)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        randomUUID(),
+        id,
         request.patientName,
         request.phone,
         request.email,
@@ -134,13 +138,35 @@ export async function createAppointmentRequest(
       ],
     );
     await connection.commit();
-    return true;
+    return id;
   } catch (error) {
     await connection.rollback();
     throw error;
   } finally {
     connection.release();
   }
+}
+
+export async function getAppointmentUpdateState(id: string) {
+  const [rows] = await getMysqlPool().execute<Array<RowDataPacket & {
+    status: AppointmentStatus;
+    scheduled_date: string | null;
+    scheduled_time: string | null;
+  }>>(
+    `SELECT status,
+      DATE_FORMAT(scheduled_date, '%Y-%m-%d') AS scheduled_date,
+      TIME_FORMAT(scheduled_time, '%H:%i') AS scheduled_time
+    FROM appointments WHERE id = ? LIMIT 1`,
+    [id],
+  );
+  const appointment = rows[0];
+  return appointment
+    ? {
+        status: appointment.status,
+        scheduledDate: appointment.scheduled_date,
+        scheduledTime: appointment.scheduled_time,
+      }
+    : undefined;
 }
 
 export async function countPendingAppointments() {
@@ -249,6 +275,19 @@ export async function updateAppointment(
       (!scheduledDate || !scheduledTime)
     ) {
       throw new Error("Confirmed appointments require a scheduled date and time.");
+    }
+    if (
+      update.status === "CONFIRMED" &&
+      scheduledDate &&
+      scheduledTime &&
+      !isFutureClinicTime(scheduledDate, scheduledTime) &&
+      !(
+        current.status === "CONFIRMED" &&
+        current.scheduled_date === scheduledDate &&
+        current.scheduled_time === scheduledTime
+      )
+    ) {
+      throw new AppointmentUpdateError("invalid_schedule");
     }
 
     await connection.execute(

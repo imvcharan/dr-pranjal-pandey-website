@@ -5,7 +5,7 @@ import { BreadcrumbJsonLd } from "@/components/breadcrumb-json-ld";
 import { EditorialCard } from "@/components/editorial-card";
 import { SiteLoading } from "@/components/site-loading";
 import { listPublicEditorialEntries } from "@/lib/editorial-data";
-import { getTreatmentHeroImage } from "@/lib/treatment-hero-images";
+import { getUniqueTreatmentCardImages } from "@/lib/treatment-hero-images";
 
 const siteUrl = "https://www.drpranjal.com";
 
@@ -59,6 +59,7 @@ async function TreatmentsIndexContent() {
   const treatments = (await listPublicEditorialEntries()).filter(
     (entry) => entry.type === "treatment",
   );
+  const cardImages = getUniqueTreatmentCardImages(treatments);
 
   return (
     <main className="editorial-listing-page">
@@ -102,7 +103,7 @@ async function TreatmentsIndexContent() {
                 title={treatment.title}
                 excerpt={treatment.excerpt}
                 treatmentSlug={treatment.slug}
-                image={getTreatmentHeroImage(treatment.slug, treatment.featuredImage)}
+                image={cardImages.get(treatment.slug) ?? null}
               />
             ))}
           </div>

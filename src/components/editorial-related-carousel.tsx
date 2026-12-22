@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EditorialCard } from "@/components/editorial-card";
+import type { EditorialImage } from "@/lib/editorial-content";
 import type { EditorialSummary } from "@/lib/editorial-data";
 
 function ChevronIcon({ direction }: { direction: "previous" | "next" }) {
@@ -18,8 +19,10 @@ function ChevronIcon({ direction }: { direction: "previous" | "next" }) {
 
 export function EditorialRelatedCarousel({
   entries,
+  treatmentCardImages,
 }: {
   entries: EditorialSummary[];
+  treatmentCardImages: Record<string, EditorialImage>;
 }) {
   const isArticleOnly = entries.every((entry) => entry.type === "post");
   const trackRef = useRef<HTMLDivElement>(null);
@@ -112,7 +115,11 @@ export function EditorialRelatedCarousel({
               title={entry.title}
               excerpt={entry.excerpt}
               treatmentSlug={entry.type === "treatment" ? entry.slug : undefined}
-              image={entry.featuredImage}
+              image={
+                entry.type === "treatment"
+                  ? treatmentCardImages[entry.slug] ?? null
+                  : entry.featuredImage
+              }
               label={entry.type === "post" ? "Article" : "Treatment guide"}
               date={entry.type === "post" ? entry.date : undefined}
             />

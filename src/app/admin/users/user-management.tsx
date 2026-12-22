@@ -128,7 +128,15 @@ export function UserManagement({
                         <span className={styles.helpText}>Manage your password in Account and security</span>
                       ) : (
                       <div className={styles.userActions}>
-                        <form action={resetAdminUserPasswordAction} className={styles.userResetForm}>
+                        <form
+                          action={resetAdminUserPasswordAction}
+                          className={styles.userResetForm}
+                          onSubmit={(event) => {
+                            if (!window.confirm(`Reset the password for ${user.email}? Their current sessions will be revoked.`)) {
+                              event.preventDefault();
+                            }
+                          }}
+                        >
                           <input type="hidden" name="id" value={user.id} />
                           <label className={styles.srOnly} htmlFor={`password-${user.id}`}>
                             New password for {user.email}
@@ -145,7 +153,17 @@ export function UserManagement({
                           />
                           <button className={styles.secondaryButton} type="submit">Reset</button>
                         </form>
-                        <form action={setAdminUserActiveAction}>
+                        <form
+                          action={setAdminUserActiveAction}
+                          onSubmit={(event) => {
+                            if (
+                              user.active &&
+                              !window.confirm(`Deactivate ${user.email} and revoke their sessions?`)
+                            ) {
+                              event.preventDefault();
+                            }
+                          }}
+                        >
                           <input type="hidden" name="id" value={user.id} />
                           <input type="hidden" name="active" value={String(!user.active)} />
                           <button className={styles.secondaryButton} type="submit">

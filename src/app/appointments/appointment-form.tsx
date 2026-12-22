@@ -3,7 +3,10 @@
 import { useActionState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { contactDetails } from "@/lib/site-content";
-import { getClinicDate } from "@/lib/appointment-workflows.mjs";
+import {
+  getClinicDate,
+  getLatestClinicRequestDate,
+} from "@/lib/appointment-workflows.mjs";
 import {
   submitAppointmentRequestAction,
   type AppointmentRequestActionState,
@@ -20,6 +23,7 @@ export function AppointmentForm({ variant = "page" }: { variant?: "page" | "side
   useEffect(() => {
     if (preferredDateRef.current) {
       preferredDateRef.current.min = getClinicDate();
+      preferredDateRef.current.max = getLatestClinicRequestDate();
     }
   }, []);
 
@@ -35,6 +39,9 @@ export function AppointmentForm({ variant = "page" }: { variant?: "page" | "side
           Your preferred time is a request, not a confirmed appointment. The
           clinic will call you to discuss availability and confirm the visit.
         </p>
+        {state.reference ? (
+          <p>Your request reference: <strong>{state.reference}</strong></p>
+        ) : null}
         <a href={`tel:${contactDetails.phoneTel}`}>
           Need help sooner? Call {contactDetails.phoneDisplay}
         </a>

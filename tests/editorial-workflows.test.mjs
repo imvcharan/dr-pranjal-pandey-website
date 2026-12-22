@@ -1,10 +1,16 @@
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import test from "node:test";
 import {
   getPublicationDateForSave,
+  getUniqueEditorialCardImages,
+  isReservedEditorialSlug,
   partitionRelatedEntries,
   resolvePublicFeaturedImage,
 } from "../src/lib/editorial-workflows.mjs";
+
+const require = createRequire(import.meta.url);
+const importedSiteContent = require("../src/data/wordpress-content.json");
 
 test("related entries are split without duplicating sidebar items in the carousel", () => {
   const entries = ["one", "two", "three", "four", "five"];
@@ -35,6 +41,58 @@ test("public treatment cards prefer a featured image stored in the database", ()
   const databaseImage = { src: "/images/site-content/database.png" };
   const importedImage = { src: "/images/site-content/imported.png" };
   assert.equal(resolvePublicFeaturedImage(databaseImage, importedImage), databaseImage);
+});
+
+test("treatment cards omit repeated, rejected, and missing images", () => {
+  const repeated = { src: "/images/shared.png" };
+  const unique = { src: "/images/unique.png" };
+  const cards = getUniqueEditorialCardImages(
+    [
+      { slug: "first", image: repeated },
+      { slug: "second", image: repeated },
+      { slug: "third", image: unique },
+      { slug: "fourth", image: { src: "/images/unsuitable.png" } },
+      { slug: "fifth", image: null },
+    ],
+    ["/images/unsuitable.png"],
+  );
+
+  assert.deepEqual([...cards.keys()], ["third"]);
+  assert.equal(cards.get("third"), unique);
+});
+
+test("legacy treatment card images are unique and skip the reused irrelevant image", () => {
+  const repeatedLegacyImage = importedSiteContent.treatments
+    .find((entry) => entry.slug === "hydrocephalus")
+    .featuredImage.src;
+  const cardImages = getUniqueEditorialCardImages(
+    importedSiteContent.treatments.map((entry) => ({
+      slug: entry.slug,
+      image: entry.featuredImage,
+    })),
+    [repeatedLegacyImage],
+  );
+  const sources = [...cardImages.values()].map((image) => image.src);
+
+  assert.equal(new Set(sources).size, sources.length);
+  assert.equal(sources.includes(repeatedLegacyImage), false);
+  assert.equal(cardImages.has("hydrocephalus"), false);
+  assert.equal(cardImages.has("cerebral-palsy-treatment"), false);
+});
+
+test("editorial slugs cannot shadow fixed site routes", () => {
+  for (const slug of [
+    "about-us",
+    "appointments",
+    "conditions",
+    "contact-us",
+    "faqs",
+    "patient-stories",
+    "thanks",
+  ]) {
+    assert.equal(isReservedEditorialSlug(slug), true, `${slug} should be reserved`);
+  }
+  assert.equal(isReservedEditorialSlug("migraine-treatment"), false);
 });
 
 test("saving an unchanged legacy timestamp preserves its publication date across timezones", () => {

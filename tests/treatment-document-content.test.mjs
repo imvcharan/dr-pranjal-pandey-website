@@ -14,6 +14,12 @@ const wordpressContent = JSON.parse(
     "utf8",
   ),
 );
+const documentTitleSlugs = JSON.parse(
+  await readFile(
+    new URL("../src/data/treatment-document-slugs.json", import.meta.url),
+    "utf8",
+  ),
+);
 const packageConfiguration = JSON.parse(
   await readFile(new URL("../package.json", import.meta.url), "utf8"),
 );
@@ -64,6 +70,23 @@ test("DOCX content maps 21 treatment guides to all 15 supported sections", () =>
     for (const section of entry.sections) {
       assert.ok(section.content.length > 0, `${entry.title}: ${section.key} is empty`);
       section.content.forEach(validateNode);
+    }
+  }
+});
+
+test("structured treatment guides map to existing imported treatment slugs", () => {
+  const importedSlugs = new Set(
+    wordpressContent.treatments.map((entry) => entry.slug),
+  );
+  const mappedSlugs = Object.values(documentTitleSlugs).flat();
+
+  assert.equal(Object.keys(documentTitleSlugs).length, content.length);
+  assert.equal(new Set(mappedSlugs).size, mappedSlugs.length);
+  for (const entry of content) {
+    const slugs = documentTitleSlugs[entry.title];
+    assert.ok(Array.isArray(slugs) && slugs.length > 0, entry.title);
+    for (const slug of slugs) {
+      assert.ok(importedSlugs.has(slug), `${entry.title} maps to missing slug ${slug}`);
     }
   }
 });

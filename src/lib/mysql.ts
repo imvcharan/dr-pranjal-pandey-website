@@ -136,9 +136,14 @@ export function getDatabaseFailureMessage(error: unknown): string | undefined {
       return "The configured MySQL database does not exist or is unavailable.";
     case "ER_NO_SUCH_TABLE":
       return "The database schema is incomplete. Run the migrations.";
+    case "ER_BAD_FIELD_ERROR":
+      return "The database schema is incomplete. Run the migrations.";
     case "ECONNREFUSED":
     case "ETIMEDOUT":
     case "ECONNRESET":
+    case "EPIPE":
+    case "PROTOCOL_CONNECTION_LOST":
+    case "PROTOCOL_ENQUEUE_AFTER_FATAL_ERROR":
       return "MySQL could not be reached. Check the host, port, and database availability.";
     case "ENOTFOUND":
       return "The MySQL hostname could not be resolved.";
@@ -197,6 +202,16 @@ export async function getDatabaseHealth(): Promise<DatabaseHealth> {
       "010-editorial-seo-fields.sql",
       "011-appointment-management.sql",
       "012-appointment-request-limits.sql",
+      "013-admin-role-renaming.sql",
+      "014-convert-editor-accounts-to-admin.sql",
+      "015-finalize-admin-role.sql",
+      "016-admin-audit-actor-index.sql",
+      "017-treatment-sections.sql",
+      "018-correct-back-pain-treatment-entry.sql",
+      "019-remove-last-three-treatment-sections.sql",
+      "020-trim-treatment-revision-sections.sql",
+      "021-remove-duplicate-back-pain-treatment.sql",
+      "022-treatment-page-introductions.sql",
     ];
     if (!requiredMigrations.every((name) => appliedMigrations.has(name))) {
       return { status: "schema-missing", message: "Database connected; setup is incomplete" };

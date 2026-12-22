@@ -9,7 +9,7 @@ import {
   listAdminEditorialEntries,
   type EditorialAdminFilters,
 } from "@/lib/editorial-data";
-import { hasDatabaseConfiguration } from "@/lib/mysql";
+import { getDatabaseHealth, hasDatabaseConfiguration } from "@/lib/mysql";
 import styles from "./admin.module.scss";
 
 export const instant = false;
@@ -41,6 +41,18 @@ export default async function AdminDashboardPage({
         <p className={styles.subheading}>
           Configure the MYSQL_* values in .env.local, start MySQL with docker compose --env-file
           .env.local up -d, then run npm run db:setup.
+        </p>
+      </main>
+    );
+  }
+  const database = await getDatabaseHealth();
+  if (database.status !== "connected") {
+    return (
+      <main className={styles.content}>
+        <p className={styles.eyebrow}>Editorial workspace unavailable</p>
+        <h1>Database connection required</h1>
+        <p className={styles.subheading}>
+          {database.message}. Restore the database connection and reload this page; no content changes were made.
         </p>
       </main>
     );

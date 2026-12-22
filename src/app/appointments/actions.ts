@@ -17,6 +17,7 @@ import { getClientAddress } from "@/lib/login-rate-limit";
 export type AppointmentRequestActionState = {
   error?: string;
   success?: boolean;
+  reference?: string;
 };
 
 function hashRequesterAddress(address: string, secret: string) {
@@ -63,7 +64,7 @@ export async function submitAppointmentRequestAction(
     };
   }
 
-  let saved: boolean;
+  let saved: string | false;
   try {
     const address = getClientAddress(await headers());
     saved = await createAppointmentRequest(request, hashRequesterAddress(address, secret));
@@ -87,5 +88,5 @@ export async function submitAppointmentRequestAction(
   }
 
   revalidatePath("/admin/appointments");
-  return { success: true };
+  return { success: true, reference: saved };
 }

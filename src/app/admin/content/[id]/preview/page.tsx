@@ -8,6 +8,10 @@ import {
 import { requireAdmin } from "@/lib/admin-auth";
 import { findEntryById } from "@/lib/editorial-data";
 import { stripFullStopsFromHeading } from "@/lib/heading-text";
+import {
+  buildTreatmentSectionsFromLegacy,
+  getTreatmentSectionTitle,
+} from "@/lib/treatment-sections";
 import styles from "@/app/admin/admin.module.scss";
 
 export const instant = false;
@@ -22,6 +26,16 @@ export default async function EditorialPreviewPage({
     notFound();
   }
   const editorialHeadings = getEditorialHeadings(entry.content);
+  const treatmentSections = entry.type === "treatment"
+    ? entry.treatmentSections?.length
+      ? entry.treatmentSections
+      : buildTreatmentSectionsFromLegacy(
+          entry.title,
+          entry.content,
+          entry.featuredImage,
+          entry.slug,
+        )
+    : null;
 
   return (
     <main className={styles.previewPage}>
@@ -41,10 +55,26 @@ export default async function EditorialPreviewPage({
             height={entry.featuredImage.height}
           />
         ) : null}
-        <EditorialContent
-          nodes={entry.content}
-          headingIds={editorialHeadings.ids}
-        />
+        {treatmentSections ? (
+          treatmentSections.map((section) => {
+            const headings = getEditorialHeadings(section.content, true);
+            return (
+              <section key={section.key}>
+                <h2>{getTreatmentSectionTitle(section.key, entry.title)}</h2>
+                <EditorialContent
+                  nodes={section.content}
+                  headingIds={headings.ids}
+                  normalizeHeadingCase
+                />
+              </section>
+            );
+          })
+        ) : (
+          <EditorialContent
+            nodes={entry.content}
+            headingIds={editorialHeadings.ids}
+          />
+        )}
       </article>
     </main>
   );

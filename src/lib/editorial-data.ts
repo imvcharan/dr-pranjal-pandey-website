@@ -1,5 +1,7 @@
 import type { RowDataPacket } from "mysql2";
 import { io } from "next/cache";
+import treatmentDocumentContent from "@/data/treatment-document-content.json";
+import treatmentDocumentSlugs from "@/data/treatment-document-slugs.json";
 import {
   blogPosts,
   editorialEntries,
@@ -16,7 +18,74 @@ import {
   parseTreatmentSections,
 } from "@/lib/treatment-sections";
 import { resolvePublicFeaturedImage } from "@/lib/editorial-workflows.mjs";
-import { getMysqlPool, hasDatabaseConfiguration } from "@/lib/mysql";
+import {
+  getDatabaseFailureMessage,
+  getMysqlPool,
+  hasDatabaseConfiguration,
+} from "@/lib/mysql";
+
+function getImportedTreatmentSectionsBySlug() {
+  const documentSectionsByTitle = new Map<string, unknown>();
+  for (const [index, document] of treatmentDocumentContent.entries()) {
+    if (
+      typeof document !== "object" ||
+      document === null ||
+      !("title" in document) ||
+      typeof document.title !== "string" ||
+      !("sections" in document) ||
+      documentSectionsByTitle.has(document.title)
+    ) {
+      throw new Error(`Invalid treatment document content at index ${index}.`);
+    }
+    documentSectionsByTitle.set(document.title, document.sections);
+  }
+
+  const sectionsBySlug = new Map<string, ReturnType<typeof parseTreatmentSections>>();
+  for (const [title, slugs] of Object.entries(treatmentDocumentSlugs)) {
+    const rawSections = documentSectionsByTitle.get(title);
+    if (
+      rawSections === undefined ||
+      !Array.isArray(slugs) ||
+      !slugs.every((slug) => typeof slug === "string")
+    ) {
+      throw new Error(`Treatment document mapping is invalid for "${title}".`);
+    }
+    const sections = parseTreatmentSections(
+      rawSections,
+      `treatmentDocumentContent.${title}.sections`,
+    );
+    for (const slug of slugs) {
+      if (sectionsBySlug.has(slug)) {
+        throw new Error(`Treatment document slug is mapped more than once: "${slug}".`);
+      }
+      sectionsBySlug.set(slug, sections);
+    }
+  }
+
+  if (documentSectionsByTitle.size !== Object.keys(treatmentDocumentSlugs).length) {
+    throw new Error("Treatment document content and slug mapping inventories do not match.");
+  }
+  return sectionsBySlug;
+}
+
+const importedTreatmentSectionsBySlug = getImportedTreatmentSectionsBySlug();
+const importedEditorialEntries = editorialEntries.map((entry) => {
+  if (entry.type !== "treatment") {
+    return entry;
+  }
+  const treatmentSections = importedTreatmentSectionsBySlug.get(entry.slug);
+  return treatmentSections ? { ...entry, treatmentSections } : entry;
+});
+
+function logPublicEditorialFallback(error: unknown) {
+  const code = error && typeof error === "object" && "code" in error
+    ? error.code
+    : undefined;
+  console.error(
+    "Public editorial database read failed; serving imported content:",
+    code ?? "database configuration or connection failure",
+  );
+}
 
 type EditorialRow = RowDataPacket & {
   id: string;
@@ -191,7 +260,7 @@ function parseEditorialRevisionSnapshot(value: unknown): EditorialEntryInput {
 
 function mapEditorialRow(row: EditorialRow): EditorialEntry {
   const isPost = row.type === "POST";
-  const importedEntry = editorialEntries.find((entry) => entry.slug === row.slug);
+  const importedEntry = importedEditorialEntries.find((entry) => entry.slug === row.slug);
   const rawContent = parseJsonColumn(row.content, "content");
   if (!Array.isArray(rawContent)) {
     throw new Error(`Invalid editorial entry "${row.slug}": content must be a list.`);
@@ -320,29 +389,37 @@ function mapPublicEditorialSummary(row: EditorialRow): EditorialSummary {
 
 export async function listPublicEditorialEntries(): Promise<EditorialSummary[]> {
   if (!hasDatabaseConfiguration()) {
-    return editorialEntries.map(mapImportedSummary);
+    return importedEditorialEntries.map(mapImportedSummary);
   }
 
   await io();
-  const [rows] = await getMysqlPool().query<EditorialRow[]>(
-    `SELECT id, type, slug, title, seo_title, meta_description, focus_keyword,
-      DATE_FORMAT(published_on, '%Y-%m-%d') AS published_on,
-      category, excerpt, featured_image, published,
-      (published = TRUE AND COALESCE(published_at_utc, CONCAT(published_on, ' 00:00:00')) > UTC_TIMESTAMP()) AS scheduled,
-      DATE_FORMAT(updated_at, '%Y-%m-%dT%H:%i:%sZ') AS updated_at
-    FROM editorial_entries
-    WHERE published = TRUE AND deleted_at IS NULL
-      AND COALESCE(published_at_utc, CONCAT(published_on, ' 00:00:00')) <= UTC_TIMESTAMP()
-    ORDER BY COALESCE(published_at_utc, CONCAT(published_on, ' 00:00:00')) DESC, title ASC`,
-  );
-  return rows.map(mapPublicEditorialSummary);
+  try {
+    const [rows] = await getMysqlPool().query<EditorialRow[]>(
+      `SELECT id, type, slug, title, seo_title, meta_description, focus_keyword,
+        DATE_FORMAT(published_on, '%Y-%m-%d') AS published_on,
+        category, excerpt, featured_image, published,
+        (published = TRUE AND COALESCE(published_at_utc, CONCAT(published_on, ' 00:00:00')) > UTC_TIMESTAMP()) AS scheduled,
+        DATE_FORMAT(updated_at, '%Y-%m-%dT%H:%i:%sZ') AS updated_at
+      FROM editorial_entries
+      WHERE published = TRUE AND deleted_at IS NULL
+        AND COALESCE(published_at_utc, CONCAT(published_on, ' 00:00:00')) <= UTC_TIMESTAMP()
+      ORDER BY COALESCE(published_at_utc, CONCAT(published_on, ' 00:00:00')) DESC, title ASC`,
+    );
+    return rows.map(mapPublicEditorialSummary);
+  } catch (error) {
+    if (!getDatabaseFailureMessage(error)) {
+      throw error;
+    }
+    logPublicEditorialFallback(error);
+    return importedEditorialEntries.map(mapImportedSummary);
+  }
 }
 
 export async function listAdminEditorialEntries(
   filters: EditorialAdminFilters,
 ): Promise<EditorialAdminPage> {
   if (!hasDatabaseConfiguration()) {
-    const allEntries = editorialEntries.map(mapImportedSummary);
+    const allEntries = importedEditorialEntries.map(mapImportedSummary);
     return {
       entries: allEntries,
       totalFiltered: allEntries.length,
@@ -436,23 +513,31 @@ export async function findPublishedEntryBySlug(
   slug: string,
 ): Promise<EditorialEntry | undefined> {
   if (!hasDatabaseConfiguration()) {
-    return editorialEntries.find((entry) => entry.slug === slug);
+    return importedEditorialEntries.find((entry) => entry.slug === slug);
   }
 
   await io();
-  const [rows] = await getMysqlPool().execute<EditorialRow[]>(
-    `SELECT id, type, slug, title, seo_title, meta_description, focus_keyword,
-      DATE_FORMAT(published_on, '%Y-%m-%d') AS published_on,
-      DATE_FORMAT(published_at_utc, '%Y-%m-%dT%H:%i:%sZ') AS published_at_utc,
-      publication_timezone, category, excerpt, featured_image, content, treatment_sections, published,
-      DATE_FORMAT(updated_at, '%Y-%m-%dT%H:%i:%sZ') AS updated_at
-    FROM editorial_entries
-    WHERE slug = ? AND published = TRUE AND deleted_at IS NULL
-      AND COALESCE(published_at_utc, CONCAT(published_on, ' 00:00:00')) <= UTC_TIMESTAMP()
-    LIMIT 1`,
-    [slug],
-  );
-  return rows[0] ? mapEditorialRow(rows[0]) : undefined;
+  try {
+    const [rows] = await getMysqlPool().execute<EditorialRow[]>(
+      `SELECT id, type, slug, title, seo_title, meta_description, focus_keyword,
+        DATE_FORMAT(published_on, '%Y-%m-%d') AS published_on,
+        DATE_FORMAT(published_at_utc, '%Y-%m-%dT%H:%i:%sZ') AS published_at_utc,
+        publication_timezone, category, excerpt, featured_image, content, treatment_sections, published,
+        DATE_FORMAT(updated_at, '%Y-%m-%dT%H:%i:%sZ') AS updated_at
+      FROM editorial_entries
+      WHERE slug = ? AND published = TRUE AND deleted_at IS NULL
+        AND COALESCE(published_at_utc, CONCAT(published_on, ' 00:00:00')) <= UTC_TIMESTAMP()
+      LIMIT 1`,
+      [slug],
+    );
+    return rows[0] ? mapEditorialRow(rows[0]) : undefined;
+  } catch (error) {
+    if (!getDatabaseFailureMessage(error)) {
+      throw error;
+    }
+    logPublicEditorialFallback(error);
+    return importedEditorialEntries.find((entry) => entry.slug === slug);
+  }
 }
 
 export async function findEntryById(id: string): Promise<EditorialEntry | undefined> {
@@ -488,6 +573,7 @@ export type EditorialEntryInput = {
 };
 
 type EditorialActor = { email: string };
+export type EditorialBulkOperation = "publish" | "unpublish" | "trash";
 
 function entrySnapshot(entry: EditorialEntry) {
   return {
@@ -584,7 +670,8 @@ async function validateSnapshotMedia(
     width: number;
     height: number;
   }>>(
-    `SELECT id, alt_text, width, height FROM editorial_media WHERE id IN (${ids.map(() => "?").join(",")})`,
+    `SELECT id, alt_text, width, height FROM editorial_media
+    WHERE id IN (${ids.map(() => "?").join(",")}) FOR UPDATE`,
     ids,
   );
   const available = new Map<string, (typeof rows)[number]>();
@@ -626,6 +713,7 @@ export async function createEditorialEntry(entry: EditorialEntryInput, actor: Ed
   const connection = await getMysqlPool().getConnection();
   try {
     await connection.beginTransaction();
+    await validateSnapshotMedia(connection, entry);
     await connection.execute(
       `INSERT INTO editorial_entries
         (id, type, slug, title, seo_title, meta_description, focus_keyword,
@@ -679,6 +767,7 @@ export async function updateEditorialEntry(
     if (!previous) {
       throw new Error("The editorial entry no longer exists.");
     }
+    await validateSnapshotMedia(connection, entry);
     await recordRevision(connection, id, "UPDATE", entrySnapshot(previous), actor.email);
     await connection.execute(
       `UPDATE editorial_entries
@@ -740,6 +829,54 @@ export async function setEditorialEntryPublished(
       previous.title,
     );
     await connection.commit();
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
+export async function bulkUpdateEditorialEntries(
+  ids: string[],
+  operation: EditorialBulkOperation,
+  actor: EditorialActor,
+) {
+  const connection = await getMysqlPool().getConnection();
+  const updatedSlugs: string[] = [];
+  try {
+    await connection.beginTransaction();
+    for (const id of ids) {
+      const previous = await currentEntryForUpdate(connection, id);
+      if (!previous) {
+        throw new Error("One or more selected items no longer exist. No changes were made.");
+      }
+      if (operation === "trash") {
+        await recordRevision(connection, id, "TRASH", entrySnapshot(previous), actor.email);
+        await connection.execute(
+          "UPDATE editorial_entries SET deleted_at = UTC_TIMESTAMP(), deleted_by = ? WHERE id = ?",
+          [actor.email, id],
+        );
+        await recordAudit(connection, actor.email, "ENTRY_TRASHED", id, previous.title);
+      } else {
+        const published = operation === "publish";
+        await recordRevision(connection, id, "PUBLISH", entrySnapshot(previous), actor.email);
+        await connection.execute(
+          "UPDATE editorial_entries SET published = ? WHERE id = ? AND deleted_at IS NULL",
+          [published, id],
+        );
+        await recordAudit(
+          connection,
+          actor.email,
+          published ? "ENTRY_PUBLISHED" : "ENTRY_UNPUBLISHED",
+          id,
+          previous.title,
+        );
+      }
+      updatedSlugs.push(previous.slug);
+    }
+    await connection.commit();
+    return updatedSlugs;
   } catch (error) {
     await connection.rollback();
     throw error;

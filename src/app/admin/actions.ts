@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
   createEditorialEntry,
+  bulkUpdateEditorialEntries,
   findEntryById,
   setEditorialEntryPublished,
   updateEditorialEntry,
@@ -24,7 +25,10 @@ import {
   type TreatmentSection,
 } from "@/lib/editorial-content";
 import { findEditorialMedia, listEditorialMedia } from "@/lib/editorial-media";
-import { getPublicationDateForSave } from "@/lib/editorial-workflows.mjs";
+import {
+  getPublicationDateForSave,
+  isReservedEditorialSlug,
+} from "@/lib/editorial-workflows.mjs";
 import { localDateTimeToUtc } from "@/lib/publication-time";
 import {
   parseTreatmentSections,
@@ -262,7 +266,7 @@ async function readEntry(formData: FormData) {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
     throw new EditorialInputError("Slug must use lowercase letters, numbers and single hyphens.");
   }
-  if (new Set(["admin", "api", "blog", "gallery", "treatments"]).has(slug)) {
+  if (isReservedEditorialSlug(slug)) {
     throw new EditorialInputError("That slug is reserved for a site route.");
   }
   const publishAtLocal = requiredField(formData, "publishAtLocal", 16);
@@ -443,7 +447,15 @@ export async function restoreEditorialRevisionAction(formData: FormData) {
   if (!entry) {
     throw new Error("The editorial entry no longer exists.");
   }
-  const restoredSlug = await restoreEditorialRevision(id, revision, actor);
+  let restoredSlug: string;
+  try {
+    restoredSlug = await restoreEditorialRevision(id, revision, actor);
+  } catch (error) {
+    if (isDuplicateSlugError(error)) {
+      redirect(`/admin/content/${id}/history?error=slug-conflict`);
+    }
+    throw error;
+  }
   revalidateEditorialPages(entry.slug);
   revalidateEditorialPages(restoredSlug);
   redirect(`/admin/content/${id}/history?notice=revision-restored`);
@@ -455,31 +467,31 @@ export async function bulkEditorialEntriesAction(
 ): Promise<EditorialSaveState> {
   const actor = await requireAdmin();
   const operation = String(formData.get("operation") ?? "");
+  const bulkOperation = operation === "publish" || operation === "unpublish" || operation === "trash"
+    ? operation
+    : undefined;
   const ids = [...new Set(formData.getAll("ids").map(String))]
-    .filter((id) => /^[\da-f-]{36}$/i.test(id))
+    .filter((id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))
     .slice(0, 50);
-  if (!ids.length || !["publish", "unpublish", "trash"].includes(operation)) {
+  if (!ids.length || !bulkOperation) {
     return { error: "Select at least one item and choose an action." };
   }
   try {
-    for (const id of ids) {
-      const entry = await findEntryById(id);
-      if (!entry) {
-        continue;
-      }
-      if (operation === "trash") {
-        await trashEditorialEntry(id, actor);
-      } else {
-        await setEditorialEntryPublished(id, operation === "publish", actor);
-      }
-      revalidateEditorialPages(entry.slug);
+    const updatedSlugs = await bulkUpdateEditorialEntries(
+      ids,
+      bulkOperation,
+      actor,
+    );
+    for (const slug of updatedSlugs) {
+      revalidateEditorialPages(slug);
     }
   } catch (error) {
+    if (error instanceof Error && error.message.includes("No changes were made")) {
+      return { error: error.message };
+    }
     const databaseMessage = reportDatabaseFailure("Admin bulk operation database failure", error);
     if (databaseMessage) {
-      return {
-        error: `The bulk operation stopped early; some earlier items may already have changed. ${databaseMessage}`,
-      };
+      return { error: `The bulk operation could not be completed. ${databaseMessage}` };
     }
     throw error;
   }

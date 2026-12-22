@@ -3,6 +3,7 @@ import type { RowDataPacket } from "mysql2";
 import { io } from "next/cache";
 import type { EditorialImage } from "@/lib/editorial-content";
 import { getMysqlPool } from "@/lib/mysql";
+import { writeAdminAuditLog } from "@/lib/admin-audit";
 
 const maximumImageBytes = 5 * 1024 * 1024;
 const maximumImageDimension = 8_000;
@@ -11,6 +12,13 @@ const maximumImagePixels = 40_000_000;
 type ImageInfo = { mimeType: string; width: number; height: number };
 
 export class EditorialMediaInputError extends Error {}
+
+export type AdminEditorialMedia = EditorialImage & {
+  id: string;
+  filename: string;
+  fileSize: number;
+  inUse: boolean;
+};
 
 function jpegDimensions(bytes: Buffer): ImageInfo | undefined {
   let offset = 2;
@@ -152,6 +160,102 @@ export async function listEditorialMedia(): Promise<EditorialImage[]> {
     width: Number(row.width),
     height: Number(row.height),
   }));
+}
+
+export async function listAdminEditorialMedia(): Promise<AdminEditorialMedia[]> {
+  await io();
+  const [rows] = await getMysqlPool().query<Array<RowDataPacket & {
+    id: string;
+    filename: string;
+    alt_text: string;
+    width: number;
+    height: number;
+    file_size: number;
+    in_use: number | boolean;
+  }>>(
+    `SELECT media.id, media.filename, media.alt_text, media.width, media.height, media.file_size,
+      (
+        EXISTS (
+          SELECT 1 FROM editorial_entries e
+          WHERE CAST(e.featured_image AS CHAR) LIKE CONCAT('%/api/editorial-media/', media.id, '%')
+            OR CAST(e.content AS CHAR) LIKE CONCAT('%/api/editorial-media/', media.id, '%')
+            OR CAST(e.treatment_sections AS CHAR) LIKE CONCAT('%/api/editorial-media/', media.id, '%')
+        )
+        OR EXISTS (
+          SELECT 1 FROM editorial_revisions r
+          WHERE CAST(r.snapshot AS CHAR) LIKE CONCAT('%/api/editorial-media/', media.id, '%')
+        )
+      ) AS in_use
+    FROM editorial_media media
+    ORDER BY media.created_at DESC`,
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    src: `/api/editorial-media/${row.id}`,
+    filename: row.filename,
+    alt: row.alt_text,
+    width: Number(row.width),
+    height: Number(row.height),
+    fileSize: Number(row.file_size),
+    inUse: Boolean(row.in_use),
+  }));
+}
+
+export async function deleteUnusedEditorialMedia(
+  id: string,
+  actorEmail: string,
+): Promise<"deleted" | "in-use" | "not-found"> {
+  const connection = await getMysqlPool().getConnection();
+  try {
+    await connection.beginTransaction();
+    const [mediaRows] = await connection.execute<Array<RowDataPacket & { id: string }>>(
+      "SELECT id FROM editorial_media WHERE id = ? FOR UPDATE",
+      [id],
+    );
+    if (!mediaRows[0]) {
+      await connection.rollback();
+      return "not-found";
+    }
+
+    const imagePath = `/api/editorial-media/${id}`;
+    const [referenceRows] = await connection.execute<Array<RowDataPacket & {
+      in_use: number | boolean;
+    }>>(
+      `SELECT (
+        EXISTS (
+          SELECT 1 FROM editorial_entries
+          WHERE CAST(featured_image AS CHAR) LIKE ?
+            OR CAST(content AS CHAR) LIKE ?
+            OR CAST(treatment_sections AS CHAR) LIKE ?
+        )
+        OR EXISTS (
+          SELECT 1 FROM editorial_revisions
+          WHERE CAST(snapshot AS CHAR) LIKE ?
+        )
+      ) AS in_use`,
+      [`%${imagePath}%`, `%${imagePath}%`, `%${imagePath}%`, `%${imagePath}%`],
+    );
+    if (referenceRows[0]?.in_use) {
+      await connection.rollback();
+      return "in-use";
+    }
+
+    await connection.execute("DELETE FROM editorial_media WHERE id = ?", [id]);
+    await writeAdminAuditLog(
+      connection,
+      actorEmail,
+      "MEDIA_DELETED",
+      "EDITORIAL_MEDIA",
+      id,
+    );
+    await connection.commit();
+    return "deleted";
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
 }
 
 export async function findEditorialMedia(src: string): Promise<EditorialImage | undefined> {
