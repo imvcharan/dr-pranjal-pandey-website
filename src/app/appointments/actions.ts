@@ -74,7 +74,11 @@ export async function submitAppointmentRequestAction(
       const code = error && typeof error === "object" && "code" in error
         ? error.code
         : "unknown database error";
-      console.error("Appointment request database failure:", code);
+      console.error(
+        "Appointment request database failure:",
+        code,
+        databaseMessage,
+      );
       return {
         error: "Online requests are temporarily unavailable. Please call the clinic to arrange a visit.",
       };

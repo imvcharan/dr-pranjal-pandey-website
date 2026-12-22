@@ -212,6 +212,7 @@ export async function getDatabaseHealth(): Promise<DatabaseHealth> {
       "020-trim-treatment-revision-sections.sql",
       "021-remove-duplicate-back-pain-treatment.sql",
       "022-treatment-page-introductions.sql",
+      "023-appointment-consent-retention-and-search.sql",
     ];
     if (!requiredMigrations.every((name) => appliedMigrations.has(name))) {
       return { status: "schema-missing", message: "Database connected; setup is incomplete" };

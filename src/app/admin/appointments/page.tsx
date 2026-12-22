@@ -6,7 +6,7 @@ import {
   type AppointmentFilters,
 } from "@/lib/appointment-data";
 import { requireAdmin } from "@/lib/admin-auth";
-import { getDatabaseHealth } from "@/lib/mysql";
+import { getDatabaseFailureMessage, getDatabaseHealth } from "@/lib/mysql";
 import { AppointmentManagementForm } from "@/app/admin/appointment-management-form";
 import { AppointmentRetentionCleanup } from "@/app/admin/appointment-retention-cleanup";
 import { appointmentRequestRetentionDays } from "@/lib/appointment-privacy";
@@ -81,10 +81,30 @@ export default async function AdminAppointmentsPage({
     ? Math.min(requestedPage, 10_000)
     : 1;
   const filters: AppointmentFilters = { query, status, page, pageSize: 20 };
-  const [results, expiredCount] = await Promise.all([
-    listAppointments(filters),
-    countExpiredClosedAppointments(),
-  ]);
+  let results: Awaited<ReturnType<typeof listAppointments>>;
+  let expiredCount: number;
+  try {
+    [results, expiredCount] = await Promise.all([
+      listAppointments(filters),
+      countExpiredClosedAppointments(),
+    ]);
+  } catch (error) {
+    const databaseMessage = getDatabaseFailureMessage(error);
+    if (!databaseMessage) {
+      throw error;
+    }
+    const code = error && typeof error === "object" && "code" in error
+      ? error.code
+      : "unknown database error";
+    console.error("Admin appointment dashboard database failure:", code, databaseMessage);
+    return (
+      <main className={styles.page}>
+        <p className={styles.eyebrow}>Appointment management unavailable</p>
+        <h1>Could not load appointment requests</h1>
+        <p>{databaseMessage} Check the server logs for details, then retry.</p>
+      </main>
+    );
+  }
   const totalPages = Math.max(1, Math.ceil(results.totalFiltered / filters.pageSize));
   const currentPage = Math.min(page, totalPages);
   const appointments = currentPage === page
