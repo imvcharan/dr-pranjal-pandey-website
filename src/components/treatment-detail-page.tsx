@@ -15,7 +15,6 @@ import type {
   TreatmentSection,
   TreatmentEntry,
 } from "@/lib/editorial-content";
-import { treatmentSectionKeys } from "@/lib/editorial-content";
 import {
   contactDetails,
 } from "@/lib/site-content";
@@ -148,9 +147,6 @@ export function TreatmentDetailPage({
         key={section.key}
       >
         <header className="treatment-section-card-heading">
-          <span>
-            {String(treatmentSectionKeys.indexOf(section.key) + 1).padStart(2, "0")}
-          </span>
           <h2>{sectionTitle}</h2>
         </header>
         <EditorialContent

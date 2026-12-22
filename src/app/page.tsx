@@ -297,7 +297,7 @@ async function HomeContent() {
             ))}
           </div>
           <Link className="all-treatments-link" href="/treatments">
-            Explore all {treatments.length} treatment guides <ArrowIcon />
+            View all treatments <ArrowIcon />
           </Link>
         </div>
       </section>

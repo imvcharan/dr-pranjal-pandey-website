@@ -5274,26 +5274,12 @@ iframe {
 }
 
 .treatment-section-card-heading {
-  display: grid;
-  grid-template-columns: 38px minmax(0, 1fr);
+  display: flex;
   align-items: center;
-  gap: 10px;
   min-height: 58px;
   padding: 10px 16px;
   border-bottom: 1px solid #f2e8e3;
   background: linear-gradient(90deg, #fff7f2 0%, #fff 72%);
-}
-
-.treatment-section-card-heading > span {
-  display: grid;
-  width: 38px;
-  height: 38px;
-  place-items: center;
-  border-radius: 50%;
-  background: #35101c;
-  color: #ffd18b;
-  font-size: 11px;
-  font-weight: 800;
 }
 
 .treatment-section-card-heading h2 {
@@ -5635,7 +5621,10 @@ iframe {
 }
 
 .treatment-detail-sidebar {
+  position: sticky;
+  top: 18px;
   display: grid;
+  align-self: start;
   gap: 15px;
 }
 
@@ -6491,6 +6480,10 @@ iframe {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .treatment-detail-sidebar {
+    position: static;
+  }
+
   .treatment-section-card-types .editorial-content > ul {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -6500,14 +6493,8 @@ iframe {
   }
 
   .treatment-section-card-heading {
-    grid-template-columns: 34px minmax(0, 1fr);
     min-height: 54px;
     padding-inline: 12px;
-  }
-
-  .treatment-section-card-heading > span {
-    width: 34px;
-    height: 34px;
   }
 
   .treatment-section-card-heading h2 {
