@@ -15,6 +15,8 @@ Open [http://localhost:3000](http://localhost:3000). Run `npm run lint` and `npm
 
 The admin workspace is available at [http://localhost:3000/admin](http://localhost:3000/admin). It manages editorial content and clinic appointment requests using an environment-managed Superadmin account, database-backed Admin accounts, and MySQL.
 
+Blog posts and treatment pages have separate admin views, create flows, and type-specific save actions. Both remain in the shared `editorial_entries` table, distinguished by the `POST` and `TREATMENT` types.
+
 1. Copy `.env.example` to `.env.local`.
 2. Set the MySQL connection fields (`MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, and `MYSQL_PASSWORD`) along with `SUPERADMIN_EMAIL` and a unique `SUPERADMIN_PASSWORD`. For local Docker, use the example values in `.env.example`. Generate an `ADMIN_SESSION_SECRET` of at least 32 characters (PowerShell):
 
@@ -32,7 +34,7 @@ The Superadmin can bootstrap Admin accounts, and all Admin accounts have full wo
 
 The public site reads published entries from MySQL when the `MYSQL_*` connection fields are set; without them, or when MySQL is temporarily unavailable, the existing imported JSON remains the public fallback. Existing deployments may continue using `DATABASE_URL` until they migrate to separate fields. Never commit `.env.local` or production credentials.
 
-Patients can request an in-person or online appointment at `/contact-us/` (legacy `/appointments` links permanently redirect there). Preferred requests can be submitted up to 90 days ahead and are not confirmed until clinic staff contact the patient; the success message includes a request reference to share with the clinic. Staff review, schedule, reschedule, complete, or cancel requests in `/admin/appointments`; no email provider is configured, so contact and confirmation are handled by phone. Appointment requests intentionally do not collect symptoms or medical records.
+Patients can request an in-person or online appointment at `/contact-us/` (legacy `/appointments` links permanently redirect there). Preferred requests can be submitted up to 90 days ahead and are not confirmed until clinic staff contact the patient; the success message includes a request reference to share with the clinic. Staff review, schedule, reschedule, complete, or cancel requests in `/admin/appointments`; no email provider is configured, so contact and confirmation are handled by phone. Appointment requests intentionally do not collect symptoms or medical records. Consent time and privacy-notice version are recorded with each new request. Completed or cancelled requests are retained for 90 days after closure, then permanently deleted by the retention cleanup; admins can run it from the appointment inbox.
 
 ### Production deployment
 
@@ -40,7 +42,8 @@ Patients can request an in-person or online appointment at `/contact-us/` (legac
 - Production builds run `next build` and do not connect to or mutate MySQL. Apply schema and content updates explicitly with `npm run db:setup` during deployment; it runs migrations, performs the one-time starter-content bootstrap and imports structured sections for the 21 treatment guides in the source document. The treatment importer writes only entries whose sections differ. Set `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, and `MYSQL_PASSWORD` from Hostinger's database connection flow; separating credentials avoids URL-encoding passwords. `DATABASE_URL` is still accepted as a compatibility fallback. The seed marker prevents later setup runs from re-adding deleted starter entries; `npm run db:seed -- --force` explicitly adds any missing starter entries. Back up the database before deploying schema changes.
 - Remote MySQL connections require verified TLS. Configure a trusted CA if your provider does not use a system-trusted certificate.
 - The login limiter keys attempts by client IP using `x-real-ip` or the first `x-forwarded-for` address. Put the app behind a trusted reverse proxy that overwrites these headers; do not allow clients to supply the trusted IP headers directly.
-- Appointment requests are rate-limited per hashed client address. Apply migrations `011-appointment-management.sql` and `012-appointment-request-limits.sql` before deployment; `npm run db:setup` applies them automatically.
+- Appointment requests are rate-limited per hashed client address. Apply migrations `011-appointment-management.sql`, `012-appointment-request-limits.sql`, and `023-appointment-consent-retention-and-search.sql` before deployment; `npm run db:setup` applies them automatically.
+- Set `APPOINTMENT_RETENTION_SECRET` to a random secret of at least 32 characters and configure a daily Hostinger cron request: `POST https://www.drpranjal.com/api/cron/purge-appointments/` with `Authorization: Bearer <secret>`. The endpoint permanently removes completed/cancelled requests whose closure date is at least 90 days old. Admins can also run the same cleanup from `/admin/appointments`.
 - Keep the dashboard behind HTTPS and restrict access at the network or identity-provider layer where possible. Failed-login counters are stored as keyed hashes and expire after one day.
 - New entries are drafts by default. Scheduled entries become visible at the selected date and time in the chosen timezone.
 

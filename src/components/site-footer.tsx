@@ -11,6 +11,7 @@ const footerLinks = [
   { label: "Blog", href: "/blog/" },
   { label: "Gallery", href: "/gallery/" },
   { label: "Expertise", href: "/about-us#expertise" },
+  { label: "Privacy", href: "/privacy-policy/" },
 ];
 
 type ContactIconKind = "location" | "email" | "phone";

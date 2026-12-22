@@ -1,10 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin-auth";
 import {
   AppointmentUpdateError,
   getAppointmentUpdateState,
+  purgeExpiredClosedAppointments,
   updateAppointment,
 } from "@/lib/appointment-data";
 import {
@@ -80,4 +82,24 @@ export async function updateAppointmentAction(
 
   revalidatePath("/admin/appointments");
   return { saved: true };
+}
+
+export async function purgeExpiredAppointmentsAction() {
+  const actor = await requireAdmin();
+  let deletedCount: number;
+  try {
+    deletedCount = await purgeExpiredClosedAppointments(actor.email);
+  } catch (error) {
+    const databaseMessage = getDatabaseFailureMessage(error);
+    if (!databaseMessage) {
+      throw error;
+    }
+    const code = error && typeof error === "object" && "code" in error
+      ? error.code
+      : "unknown database error";
+    console.error("Appointment retention purge database failure:", code);
+    redirect("/admin/appointments?retention=failed");
+  }
+  revalidatePath("/admin/appointments");
+  redirect(`/admin/appointments?retention=complete&deleted=${deletedCount}`);
 }

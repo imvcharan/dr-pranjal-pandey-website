@@ -136,6 +136,7 @@ export function AppointmentForm({ variant = "page" }: { variant?: "page" | "side
         <input name="consent" type="checkbox" required />
         <span>
           I agree that the clinic may contact me about this appointment request.
+          {" "}See the <Link href="/privacy-policy/">appointment privacy notice</Link>.
           Please do not include medical reports or sensitive health details here.
         </span>
       </label>

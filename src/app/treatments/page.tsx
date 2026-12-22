@@ -96,7 +96,7 @@ async function TreatmentsIndexContent() {
             <span className="editorial-count">{treatments.length} treatments</span>
           </div>
           <div className="editorial-card-grid">
-            {treatments.map((treatment) => (
+            {treatments.map((treatment, index) => (
               <EditorialCard
                 key={treatment.slug}
                 href={`/${treatment.slug}`}
@@ -104,6 +104,7 @@ async function TreatmentsIndexContent() {
                 excerpt={treatment.excerpt}
                 treatmentSlug={treatment.slug}
                 image={cardImages.get(treatment.slug) ?? null}
+                eagerImage={index < 3}
               />
             ))}
           </div>

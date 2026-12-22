@@ -1,9 +1,15 @@
 import Link from "next/link";
 import type { AppointmentStatus } from "@/lib/appointment-workflows.mjs";
-import { listAppointments, type AppointmentFilters } from "@/lib/appointment-data";
+import {
+  countExpiredClosedAppointments,
+  listAppointments,
+  type AppointmentFilters,
+} from "@/lib/appointment-data";
 import { requireAdmin } from "@/lib/admin-auth";
 import { getDatabaseHealth } from "@/lib/mysql";
 import { AppointmentManagementForm } from "@/app/admin/appointment-management-form";
+import { AppointmentRetentionCleanup } from "@/app/admin/appointment-retention-cleanup";
+import { appointmentRequestRetentionDays } from "@/lib/appointment-privacy";
 import { stripFullStopsFromHeading } from "@/lib/heading-text";
 import styles from "./appointments.module.scss";
 
@@ -65,6 +71,8 @@ export default async function AdminAppointmentsPage({
   }
 
   const params = await searchParams;
+  const retentionNotice = singleParam(params.retention);
+  const deletedCount = Number.parseInt(singleParam(params.deleted), 10);
   const query = singleParam(params.q).trim().slice(0, 100);
   const rawStatus = singleParam(params.status);
   const status = isAppointmentStatus(rawStatus) ? rawStatus : undefined;
@@ -73,7 +81,10 @@ export default async function AdminAppointmentsPage({
     ? Math.min(requestedPage, 10_000)
     : 1;
   const filters: AppointmentFilters = { query, status, page, pageSize: 20 };
-  const results = await listAppointments(filters);
+  const [results, expiredCount] = await Promise.all([
+    listAppointments(filters),
+    countExpiredClosedAppointments(),
+  ]);
   const totalPages = Math.max(1, Math.ceil(results.totalFiltered / filters.pageSize));
   const currentPage = Math.min(page, totalPages);
   const appointments = currentPage === page
@@ -101,6 +112,27 @@ export default async function AdminAppointmentsPage({
         </Link>
       </header>
 
+      {retentionNotice === "complete" ? (
+        <p className={styles.retentionNotice} role="status">
+          Retention cleanup complete. {Number.isSafeInteger(deletedCount) ? deletedCount : 0}{" "}
+          expired {deletedCount === 1 ? "request was" : "requests were"} permanently deleted.
+        </p>
+      ) : retentionNotice === "failed" ? (
+        <p className={styles.retentionError} role="alert">
+          Cleanup could not be completed. No requests were intentionally removed; check the server logs and try again.
+        </p>
+      ) : null}
+      <section className={styles.retentionPanel} aria-label="Appointment data retention">
+        <div>
+          <strong>Retention policy</strong>
+          <p>
+            Completed or cancelled requests are permanently deleted {appointmentRequestRetentionDays} days
+            after closure. Open requests are not affected.
+          </p>
+        </div>
+        <AppointmentRetentionCleanup expiredCount={expiredCount} />
+      </section>
+
       <section className={styles.stats} aria-label="Appointment request totals">
         <div><span>New requests</span><strong>{counts.PENDING}</strong></div>
         <div><span>Contacted</span><strong>{counts.CONTACTED}</strong></div>
@@ -125,7 +157,7 @@ export default async function AdminAppointmentsPage({
               name="q"
               defaultValue={query}
               maxLength={100}
-              placeholder="Name, phone or email"
+              placeholder="Prefix of name, phone or email"
             />
           </label>
           <label>
@@ -168,6 +200,16 @@ export default async function AdminAppointmentsPage({
                   <div>
                     <dt>Requested consultation</dt>
                     <dd>{appointment.consultationMode === "ONLINE" ? "Online" : "In person · Saket"}</dd>
+                  </div>
+                  <div>
+                    <dt>Contact consent</dt>
+                    <dd>
+                      {appointment.contactConsentAt
+                        ? `Recorded ${formatCreatedAt(appointment.contactConsentAt)} · ${
+                            appointment.contactConsentNoticeVersion ?? "legacy notice"
+                          }`
+                        : "Not captured · legacy request"}
+                    </dd>
                   </div>
                   {appointment.scheduledDate && appointment.scheduledTime ? (
                     <div>

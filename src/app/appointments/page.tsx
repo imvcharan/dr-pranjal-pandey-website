@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { LegacySourceContent } from "@/components/legacy-source-content";
 import { getSitePageBySlug } from "@/lib/editorial-content";
 import { getEditorialMetadata } from "@/lib/editorial-seo";
 import { AppointmentForm } from "./appointment-form";
@@ -51,7 +50,6 @@ export default function AppointmentsPage() {
           </aside>
         </div>
       </div>
-      <LegacySourceContent slug="contact-us" omitImages />
     </main>
   );
 }

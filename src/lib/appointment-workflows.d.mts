@@ -41,6 +41,7 @@ export type NormalizedAppointmentUpdate = {
 
 export class AppointmentInputError extends Error {}
 
+export function getAppointmentSearchPattern(value: string): string;
 export function getClinicDate(now?: Date): string;
 export function getLatestClinicRequestDate(now?: Date): string;
 export function isFutureClinicTime(date: string, time: string, now?: Date): boolean;

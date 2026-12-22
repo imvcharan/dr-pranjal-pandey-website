@@ -27,13 +27,21 @@ export function AdminNavigation({
     pathname === "/admin" &&
     hash === "#entry-list-heading" &&
     searchParams.get("type") === "treatment";
+  const blogActive =
+    pathname === "/admin" &&
+    hash === "#entry-list-heading" &&
+    searchParams.get("type") === "post";
   const overviewActive =
     pathname === "/admin" && hash !== "#entry-list-heading";
   const libraryActive =
     (pathname === "/admin" &&
       hash === "#entry-list-heading" &&
-      searchParams.get("type") !== "treatment") ||
+      !searchParams.get("type")) ||
     (pathname.startsWith("/admin/content/") && pathname !== "/admin/content/new");
+  const blogCreateActive =
+    pathname === "/admin/content/new" && searchParams.get("type") !== "treatment";
+  const treatmentCreateActive =
+    pathname === "/admin/content/new" && searchParams.get("type") === "treatment";
   const appointmentsActive = pathname.startsWith("/admin/appointments");
   return (
     <nav className={styles.navigation} aria-label="Admin navigation">
@@ -50,6 +58,12 @@ export function AdminNavigation({
         ) : null}
       </Link>
       <Link
+        href="/admin?type=post#entry-list-heading"
+        aria-current={blogActive ? "page" : undefined}
+      >
+        Blogs
+      </Link>
+      <Link
         href="/admin?type=treatment#entry-list-heading"
         aria-current={treatmentActive ? "page" : undefined}
       >
@@ -59,13 +73,19 @@ export function AdminNavigation({
         href="/admin#entry-list-heading"
         aria-current={libraryActive ? "page" : undefined}
       >
-        Content library
+        All content
       </Link>
       <Link
-        href="/admin/content/new"
-        aria-current={pathname === "/admin/content/new" ? "page" : undefined}
+        href="/admin/content/new?type=post"
+        aria-current={blogCreateActive ? "page" : undefined}
       >
-        Create content
+        Create blog post
+      </Link>
+      <Link
+        href="/admin/content/new?type=treatment"
+        aria-current={treatmentCreateActive ? "page" : undefined}
+      >
+        Create treatment
       </Link>
       <Link href="/admin/trash" aria-current={pathname === "/admin/trash" ? "page" : undefined}>
         Trash

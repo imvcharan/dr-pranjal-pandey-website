@@ -31,7 +31,7 @@ export default async function AdminMediaPage({
           <p className={styles.eyebrow}>Editorial workspace</p>
           <h1>Media library</h1>
           <p className={styles.subheading}>
-            Review uploaded images and remove only those not used by content or revision history.
+            Uploads are publicly accessible immediately, including before publication. Review images and remove only those not used by content or revision history.
           </p>
         </div>
       </header>

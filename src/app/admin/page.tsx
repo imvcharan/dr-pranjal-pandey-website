@@ -19,6 +19,10 @@ const notices: Record<string, string> = {
   deleted: "Content deleted.",
   saved: "Changes saved.",
   updated: "Publishing status updated.",
+  trashed: "Content moved to trash.",
+  "bulk-publish": "Selected content published.",
+  "bulk-unpublish": "Selected content unpublished.",
+  "bulk-trash": "Selected content moved to trash.",
 };
 
 function formatDate(value: string) {
@@ -110,9 +114,25 @@ export default async function AdminDashboardPage({
     : 0;
   const hasActiveFilters = Boolean(query || type || status);
   const treatmentManagement = type === "treatment";
+  const blogManagement = type === "post";
   const createHref = treatmentManagement
     ? "/admin/content/new?type=treatment"
-    : "/admin/content/new";
+    : "/admin/content/new?type=post";
+  const contentCount = treatmentManagement
+    ? results.totalTreatments
+    : blogManagement
+      ? results.totalPosts
+      : results.totalEntries;
+  const contentLabel = treatmentManagement
+    ? "Treatments"
+    : blogManagement
+      ? "Blog posts"
+      : "Total content";
+  const publishingSubject = treatmentManagement
+    ? "treatment pages"
+    : blogManagement
+      ? "blog posts"
+      : "items";
 
   return (
     <main className={styles.content}>
@@ -120,17 +140,30 @@ export default async function AdminDashboardPage({
         <div>
           <div className={styles.headingEyebrow}>
             <span className={styles.liveIndicator} />
-            {treatmentManagement ? "Treatment management" : "Editorial workspace"}
+            {treatmentManagement
+              ? "Treatment management"
+              : blogManagement
+                ? "Blog management"
+                : "Editorial workspace"}
           </div>
-          <h1>{treatmentManagement ? "Manage treatments" : "Your content, in control"}</h1>
+          <h1>
+            {treatmentManagement
+              ? "Manage treatments"
+              : blogManagement
+                ? "Manage blog posts"
+                : "Your content, in control"}
+          </h1>
           <p className={styles.subheading}>
             {treatmentManagement
-              ? "Create, update, and publish treatment pages separately from articles."
-              : "A clear view of your articles, treatments, and publishing pipeline."}
+              ? "Create, update, and publish treatment pages separately from blog posts."
+              : blogManagement
+                ? "Create, update, and publish blog posts separately from treatment pages."
+                : "A clear view of your blog posts, treatments, and publishing pipeline."}
           </p>
         </div>
         <Link className={styles.primaryButton} href={createHref}>
-          <span aria-hidden="true">+</span> {treatmentManagement ? "Create treatment" : "Create content"}
+          <span aria-hidden="true">+</span>
+          {treatmentManagement ? "Create treatment" : "Create blog post"}
         </Link>
       </header>
 
@@ -141,34 +174,48 @@ export default async function AdminDashboardPage({
           <span className={styles.statIcon} aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="M5 4.75h9l5 5v9.5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1Z" /><path d="M14 4.75v5h5M8 14h8M8 17h5" /></svg>
           </span>
-          <span className={styles.statLabel}>Total content</span>
-          <strong className={styles.statValue}>{results.totalEntries}</strong>
-          <span className={styles.statFootnote}>Across your entire library</span>
+          <span className={styles.statLabel}>{contentLabel}</span>
+          <strong className={styles.statValue}>{contentCount}</strong>
+          <span className={styles.statFootnote}>
+            {type ? `Across all ${publishingSubject}` : "Across your entire library"}
+          </span>
         </article>
         <article className={`${styles.statCard} ${styles.statCardBlue}`}>
           <span className={styles.statIcon} aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="M5 4.75h9l5 5v9.5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1Z" /><path d="M14 4.75v5h5M8 14h8M8 17h5" /></svg>
           </span>
-          <span className={styles.statLabel}>Articles</span>
-          <strong className={styles.statValue}>{results.totalPosts}</strong>
-          <span className={styles.statFootnote}>Insights and education</span>
+          <span className={styles.statLabel}>{type ? "Published" : "Blog posts"}</span>
+          <strong className={styles.statValue}>
+            {type ? results.totalPublished : results.totalPosts}
+          </strong>
+          <span className={styles.statFootnote}>
+            {type ? `Live ${publishingSubject}` : "Insights and education"}
+          </span>
         </article>
         <article className={`${styles.statCard} ${styles.statCardTeal}`}>
           <span className={styles.statIcon} aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="M12 3.5v17M3.5 12h17M6 6l12 12M18 6 6 18" /></svg>
           </span>
-          <span className={styles.statLabel}>Treatments</span>
-          <strong className={styles.statValue}>{results.totalTreatments}</strong>
-          <span className={styles.statFootnote}>Care and treatment pages</span>
+          <span className={styles.statLabel}>{type ? "Drafts" : "Treatments"}</span>
+          <strong className={styles.statValue}>
+            {type ? results.totalDrafts : results.totalTreatments}
+          </strong>
+          <span className={styles.statFootnote}>
+            {type ? "Not visible on the public site" : "Care and treatment pages"}
+          </span>
         </article>
         <article className={`${styles.statCard} ${styles.statCardAmber}`}>
           <span className={styles.statIcon} aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9" /><path d="M4.5 4.5V9H9M12 8v4l2.5 1.5" /></svg>
           </span>
-          <span className={styles.statLabel}>Publishing queue</span>
-          <strong className={styles.statValue}>{results.totalDrafts + results.totalScheduled}</strong>
+          <span className={styles.statLabel}>{type ? "Scheduled" : "Publishing queue"}</span>
+          <strong className={styles.statValue}>
+            {type ? results.totalScheduled : results.totalDrafts + results.totalScheduled}
+          </strong>
           <span className={styles.statFootnote}>
-            {results.totalDrafts} drafts <span aria-hidden="true">·</span> {results.totalScheduled} scheduled
+            {type
+              ? `Scheduled ${publishingSubject}`
+              : <>{results.totalDrafts} drafts <span aria-hidden="true">·</span> {results.totalScheduled} scheduled</>}
           </span>
         </article>
       </section>
@@ -182,8 +229,8 @@ export default async function AdminDashboardPage({
             <h2>Publishing health</h2>
             <p>
               {results.totalEntries
-                ? `${results.totalPublished} of ${results.totalEntries} items are live on your site.`
-                : "Your publishing overview will appear here as you add content."}
+                ? `${results.totalPublished} of ${results.totalEntries} ${publishingSubject} are live on your site.`
+                : `Your ${publishingSubject} publishing overview will appear here as you add content.`}
             </p>
           </div>
         </div>
@@ -195,15 +242,15 @@ export default async function AdminDashboardPage({
           <span>published</span>
         </div>
         <div className={styles.publishingBreakdown}>
-          <Link href="/admin?status=published#entry-list-heading">
+          <Link href={`/admin?${type ? `type=${type}&` : ""}status=published#entry-list-heading`}>
             <span className={`${styles.statusDot} ${styles.statusPublished}`} />
             Live <strong>{results.totalPublished}</strong>
           </Link>
-          <Link href="/admin?status=draft#entry-list-heading">
+          <Link href={`/admin?${type ? `type=${type}&` : ""}status=draft#entry-list-heading`}>
             <span className={`${styles.statusDot} ${styles.statusDraft}`} />
             Drafts <strong>{results.totalDrafts}</strong>
           </Link>
-          <Link href="/admin?status=scheduled#entry-list-heading">
+          <Link href={`/admin?${type ? `type=${type}&` : ""}status=scheduled#entry-list-heading`}>
             <span className={`${styles.statusDot} ${styles.statusScheduled}`} />
             Scheduled <strong>{results.totalScheduled}</strong>
           </Link>
@@ -214,7 +261,9 @@ export default async function AdminDashboardPage({
         <div className={styles.panelHeading}>
           <div>
             <p className={styles.panelEyebrow}>Library</p>
-            <h2 id="entry-list-heading">{treatmentManagement ? "Treatments" : "All content"}</h2>
+            <h2 id="entry-list-heading">
+              {treatmentManagement ? "Treatments" : blogManagement ? "Blog posts" : "All content"}
+            </h2>
           </div>
           <span className={styles.resultCount}>
             {results.totalFiltered} {results.totalFiltered === 1 ? "item" : "items"}
@@ -228,14 +277,18 @@ export default async function AdminDashboardPage({
               <input name="q" type="search" defaultValue={query} placeholder="Search by title or slug..." />
             </span>
           </label>
-          <label className={styles.filterSelect}>
-            <span className={styles.filterLabel}>Content type</span>
-            <select name="type" defaultValue={type ?? ""}>
-              <option value="">All types</option>
-              <option value="post">Articles</option>
-              <option value="treatment">Treatments</option>
-            </select>
-          </label>
+          {type ? (
+            <input type="hidden" name="type" value={type} />
+          ) : (
+            <label className={styles.filterSelect}>
+              <span className={styles.filterLabel}>Content type</span>
+              <select name="type" defaultValue="">
+                <option value="">All types</option>
+                <option value="post">Blog posts</option>
+                <option value="treatment">Treatments</option>
+              </select>
+            </label>
+          )}
           <label className={styles.filterSelect}>
             <span className={styles.filterLabel}>Publishing status</span>
             <select name="status" defaultValue={status ?? ""}>
@@ -249,12 +302,17 @@ export default async function AdminDashboardPage({
           <input type="hidden" name="order" value={order} />
           <button className={styles.secondaryButton} type="submit">Filter</button>
           {hasActiveFilters ? (
-            <Link className={styles.clearFilters} href="/admin#entry-list-heading">Clear filters</Link>
+            <Link
+              className={styles.clearFilters}
+              href={type ? `/admin?type=${type}#entry-list-heading` : "/admin#entry-list-heading"}
+            >
+              Clear filters
+            </Link>
           ) : null}
         </form>
         {entries.length ? (
           <>
-            <BulkActions />
+            <BulkActions type={type} />
             <div className={styles.tableScroll}>
             <table className={styles.entryTable}>
               <thead>
@@ -323,6 +381,7 @@ export default async function AdminDashboardPage({
                         <Link href={`/admin/content/${entry.id}/history`}>Revision history</Link>
                         <form action={toggleEditorialEntryAction}>
                           <input type="hidden" name="id" value={entry.id} />
+                          <input type="hidden" name="type" value={type ?? ""} />
                           <input
                             type="hidden"
                             name="published"
@@ -332,7 +391,7 @@ export default async function AdminDashboardPage({
                             {entry.published === false ? "Publish" : "Unpublish"}
                           </button>
                         </form>
-                        <DeleteEntryForm id={entry.id} title={entry.title} />
+                        <DeleteEntryForm id={entry.id} title={entry.title} type={type} />
                       </div>
                     </details>
                   </div>
@@ -357,16 +416,28 @@ export default async function AdminDashboardPage({
                 ? "Try a different search or clear the filters to see all your content."
                 : results.totalEntries === 0
                   ? "Create your first article or treatment page, or restore your existing library with the one-time seed in your app environment."
-                  : "There are no items in this view yet. Create a new item to get started."}
+                  : treatmentManagement
+                    ? "There are no treatment pages in this view yet. Create a treatment to get started."
+                    : blogManagement
+                      ? "There are no blog posts in this view yet. Create a blog post to get started."
+                      : "There are no items in this view yet. Create a new item to get started."}
             </p>
             <div className={styles.emptyActions}>
               {hasActiveFilters ? (
-                <Link className={styles.secondaryButton} href="/admin#entry-list-heading">
+                <Link
+                  className={styles.secondaryButton}
+                  href={type ? `/admin?type=${type}#entry-list-heading` : "/admin#entry-list-heading"}
+                >
                   Clear filters
                 </Link>
               ) : null}
               <Link className={styles.primaryButton} href={createHref}>
-                <span aria-hidden="true">+</span> {treatmentManagement ? "Create your first treatment" : "Create your first item"}
+                <span aria-hidden="true">+</span>
+                {treatmentManagement
+                  ? "Create your first treatment"
+                  : blogManagement
+                    ? "Create your first blog post"
+                    : "Create your first blog post"}
               </Link>
             </div>
           </div>

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   AppointmentInputError,
   canChangeAppointmentStatus,
+  getAppointmentSearchPattern,
   getLatestClinicRequestDate,
   normalizeAppointmentRequest,
   normalizeAppointmentUpdate,
@@ -32,6 +33,25 @@ test("normalizes a patient request without retaining optional empty email", () =
     preferredDate: "2026-12-18",
     preferredTime: "09:30",
   });
+});
+
+test("requires explicit consent and escapes appointment search prefixes", () => {
+  assert.throws(
+    () => normalizeAppointmentRequest(
+      {
+        patientName: "Sam Patient",
+        phone: "8800924351",
+        email: "",
+        consultationMode: "IN_PERSON",
+        preferredDate: "2026-12-18",
+        preferredTime: "09:30",
+        consent: false,
+      },
+      now,
+    ),
+    /agree to be contacted/,
+  );
+  assert.equal(getAppointmentSearchPattern("  Sam%_\\ "), "Sam\\%\\_\\\\%");
 });
 
 test("rejects past or malformed preferred appointment times", () => {

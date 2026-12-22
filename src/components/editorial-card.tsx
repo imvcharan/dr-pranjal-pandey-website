@@ -27,6 +27,7 @@ export function EditorialCard({
   excerpt,
   treatmentSlug,
   image,
+  eagerImage = false,
   label,
   date,
 }: {
@@ -35,6 +36,7 @@ export function EditorialCard({
   excerpt: string;
   treatmentSlug?: string;
   image: EditorialImage | null;
+  eagerImage?: boolean;
   label?: string;
   date?: string;
 }) {
@@ -51,6 +53,7 @@ export function EditorialCard({
             alt={image.alt}
             width={image.width}
             height={image.height}
+            loading={eagerImage ? "eager" : "lazy"}
             sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 1100px) 46vw, 30vw"
           />
         ) : (

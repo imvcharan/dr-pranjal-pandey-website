@@ -452,6 +452,10 @@ export async function listAdminEditorialEntries(
   }
   conditions.push("deleted_at IS NULL");
   const where = `WHERE ${conditions.join(" AND ")}`;
+  const countScope = filters.type ? "WHERE type = ?" : "";
+  const countScopeValues = filters.type
+    ? [filters.type === "post" ? "POST" : "TREATMENT"]
+    : [];
   const offset = (filters.page - 1) * filters.pageSize;
   const sortColumns = {
     title: "title",
@@ -478,7 +482,8 @@ export async function listAdminEditorialEntries(
       SUM(published = TRUE AND COALESCE(published_at_utc, CONCAT(published_on, ' 00:00:00')) <= UTC_TIMESTAMP()) AS total_published,
       SUM(published = FALSE) AS total_drafts,
       SUM(published = TRUE AND COALESCE(published_at_utc, CONCAT(published_on, ' 00:00:00')) > UTC_TIMESTAMP()) AS total_scheduled
-    FROM editorial_entries WHERE deleted_at IS NULL`,
+    FROM editorial_entries ${countScope}${countScope ? " AND" : " WHERE"} deleted_at IS NULL`,
+    countScopeValues,
   );
   const [[filtered]] = await pool.query<Array<RowDataPacket & { total_filtered: number }>>(
     `SELECT COUNT(*) AS total_filtered FROM editorial_entries ${where}`,
@@ -767,6 +772,9 @@ export async function updateEditorialEntry(
     if (!previous) {
       throw new Error("The editorial entry no longer exists.");
     }
+    if (previous.type !== entry.type) {
+      throw new Error("An editorial entry cannot change content areas.");
+    }
     await validateSnapshotMedia(connection, entry);
     await recordRevision(connection, id, "UPDATE", entrySnapshot(previous), actor.email);
     await connection.execute(
@@ -808,6 +816,7 @@ export async function setEditorialEntryPublished(
   id: string,
   published: boolean,
   actor: EditorialActor,
+  expectedType?: EditorialEntry["type"],
 ) {
   const connection = await getMysqlPool().getConnection();
   try {
@@ -815,6 +824,9 @@ export async function setEditorialEntryPublished(
     const previous = await currentEntryForUpdate(connection, id);
     if (!previous) {
       throw new Error("The editorial entry no longer exists.");
+    }
+    if (expectedType && previous.type !== expectedType) {
+      throw new Error("The editorial entry belongs to another content area.");
     }
     await recordRevision(connection, id, "PUBLISH", entrySnapshot(previous), actor.email);
     await connection.execute(
@@ -841,6 +853,7 @@ export async function bulkUpdateEditorialEntries(
   ids: string[],
   operation: EditorialBulkOperation,
   actor: EditorialActor,
+  expectedType?: EditorialEntry["type"],
 ) {
   const connection = await getMysqlPool().getConnection();
   const updatedSlugs: string[] = [];
@@ -850,6 +863,9 @@ export async function bulkUpdateEditorialEntries(
       const previous = await currentEntryForUpdate(connection, id);
       if (!previous) {
         throw new Error("One or more selected items no longer exist. No changes were made.");
+      }
+      if (expectedType && previous.type !== expectedType) {
+        throw new Error("One or more selected items belong to another content area. No changes were made.");
       }
       if (operation === "trash") {
         await recordRevision(connection, id, "TRASH", entrySnapshot(previous), actor.email);
@@ -899,13 +915,20 @@ export async function listDeletedEditorialEntries(): Promise<EditorialSummary[]>
   return rows.map(mapEditorialSummary);
 }
 
-export async function trashEditorialEntry(id: string, actor: EditorialActor) {
+export async function trashEditorialEntry(
+  id: string,
+  actor: EditorialActor,
+  expectedType?: EditorialEntry["type"],
+) {
   const connection = await getMysqlPool().getConnection();
   try {
     await connection.beginTransaction();
     const previous = await currentEntryForUpdate(connection, id);
     if (!previous) {
       throw new Error("The editorial entry no longer exists.");
+    }
+    if (expectedType && previous.type !== expectedType) {
+      throw new Error("The editorial entry belongs to another content area.");
     }
     await recordRevision(connection, id, "TRASH", entrySnapshot(previous), actor.email);
     await connection.execute(
@@ -1011,6 +1034,9 @@ export async function restoreEditorialRevision(
     const snapshot = parseEditorialRevisionSnapshot(
       parseJsonColumn(rows[0].snapshot, "revision.snapshot"),
     );
+    if (snapshot.type !== current.type) {
+      throw new Error("A revision cannot restore an entry to another content area.");
+    }
     await validateSnapshotMedia(connection, snapshot);
     await recordRevision(connection, id, "RESTORE", entrySnapshot(current), actor.email);
     await connection.execute(

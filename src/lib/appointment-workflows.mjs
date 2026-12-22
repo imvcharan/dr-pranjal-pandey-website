@@ -13,6 +13,10 @@ function stringValue(value) {
   return typeof value === "string" ? value.trim() : "";
 }
 
+export function getAppointmentSearchPattern(value) {
+  return `${stringValue(value).replace(/[\\%_]/g, "\\$&")}%`;
+}
+
 function clinicClock(now = new Date()) {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kolkata",

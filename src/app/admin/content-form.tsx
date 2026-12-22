@@ -13,6 +13,7 @@ export async function EditorialForm({
   entry?: EditorialEntry;
   defaultType?: EditorialEntry["type"];
 }) {
+  const entryType = entry?.type ?? defaultType ?? "post";
   const content = entry?.content ?? [];
   const images = [...getKnownEditorialImages(), ...(await listEditorialMedia())];
   if (entry?.featuredImage && !images.some((image) => image.src === entry.featuredImage?.src)) {
@@ -21,7 +22,7 @@ export async function EditorialForm({
   return (
     <EditorialFormClient
       entry={entry}
-      defaultType={defaultType}
+      entryType={entryType}
       content={content}
       images={images}
       defaultPublishAtLocal={

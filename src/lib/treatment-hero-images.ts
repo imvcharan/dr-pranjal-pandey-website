@@ -1,12 +1,13 @@
 import type { EditorialImage } from "@/lib/editorial-content";
 import { treatments } from "@/lib/editorial-content";
 import { getUniqueEditorialCardImages } from "@/lib/editorial-workflows.mjs";
+import treatmentCardPhotoConfiguration from "@/data/treatment-card-photo-overrides.json";
 
 function heroImage(src: string, width: number, height: number): EditorialImage {
   return { src, alt: "", width, height };
 }
 
-const spineHero = heroImage("/images/treatment-heroes/spine-treatment.png", 1816, 693);
+const spineHero = heroImage("/images/treatment-heroes/back-pain.png", 2000, 550);
 const brainHero = heroImage(
   "/images/treatment-heroes/brain-tumor-treatment.jpg",
   2560,
@@ -17,11 +18,20 @@ const infectionHero = heroImage(
   2000,
   877,
 );
-const backPainHero = heroImage("/images/treatment-heroes/back-pain.png", 2000, 550);
 const cerebralPalsyHero = heroImage(
   "/images/treatment-heroes/cerebral-palsy.png",
   2000,
   634,
+);
+const hydrocephalusHero = heroImage(
+  "/images/site-content/pexels-photo-30686717-30686717-1-scaled-r3rsqta0sflt46rulqj0e5cqguv7bt3wy94gnqycrs-83acfcc002.jpg",
+  450,
+  580,
+);
+const epilepsyHero = heroImage(
+  "/images/site-content/pexels-photo-6011657-6011657-scaled-r3td78t0x594zzay09d7ld4dkolou0bdmhswapy8b4-cdb8814cff.jpg",
+  500,
+  680,
 );
 
 export const treatmentHeroImages: Record<string, EditorialImage> = {
@@ -35,13 +45,13 @@ export const treatmentHeroImages: Record<string, EditorialImage> = {
   "sciatica": spineHero,
   "endoscopic-brain-surgery": brainHero,
   "chronic-subdural-hematoma": brainHero,
-  "hydrocephalus": cerebralPalsyHero,
+  "hydrocephalus": hydrocephalusHero,
   "headache-treatment": heroImage("/images/treatment-heroes/headache.png", 2000, 650),
   "migraine-treatment": heroImage("/images/treatment-heroes/migraine.png", 2000, 663),
   "neuro-infections-treatment": infectionHero,
-  "back-pain-treatment": backPainHero,
+  "back-pain-treatment": spineHero,
   "spine-disorders-treatment": spineHero,
-  "epilepsy-treatment": heroImage("/images/treatment-heroes/epilepsy.png", 2000, 730),
+  "epilepsy-treatment": epilepsyHero,
   "dementia-treatment": heroImage("/images/treatment-heroes/dementia.png", 2000, 622),
   "parkinsons-disease-treatment": heroImage(
     "/images/treatment-heroes/parkinsons-disease.png",
@@ -65,36 +75,29 @@ export function getTreatmentHeroImage(
   return treatmentHeroImages[slug] ?? fallback;
 }
 
-const unsuitableLegacyCardImages = [
-  treatments.find((entry) => entry.slug === "hydrocephalus")?.featuredImage?.src,
-  treatments.find((entry) => entry.slug === "cerebral-palsy-treatment")?.featuredImage?.src,
-].filter((src): src is string => Boolean(src));
-const legacyStrokeImage = treatments.find(
-  (entry) => entry.slug === "stroke-paralysis-treatment",
-)?.featuredImage;
-const strokeCardImage: EditorialImage = {
-  src: "/images/site-content/stroke-paralysis-d6b10b863c.png",
-  alt: "Illustration representing stroke-related paralysis",
-  width: 1080,
-  height: 1080,
-};
+const legacyImagesToReplace = new Set(
+  treatmentCardPhotoConfiguration.legacyImagesToReplace,
+);
+const treatmentCardPhotoOverrides: Record<string, EditorialImage> =
+  treatmentCardPhotoConfiguration.imageOverrides;
+const unsuitableLegacyCardImages = treatmentCardPhotoConfiguration.legacyImagesToReplace
+  .map((slug) => treatments.find((entry) => entry.slug === slug)?.featuredImage?.src)
+  .filter((src): src is string => Boolean(src));
 
 export function getUniqueTreatmentCardImages(
   entries: Array<{ slug: string; featuredImage: EditorialImage | null }>,
 ) {
   return getUniqueEditorialCardImages(
     entries.map(({ slug, featuredImage }) => {
-      if (slug === "stroke-paralysis-treatment" && featuredImage?.src === legacyStrokeImage?.src) {
-        return { slug, image: strokeCardImage };
-      }
-      if (slug === "dementia-treatment" && featuredImage) {
-        return {
-          slug,
-          image: {
-            ...featuredImage,
-            alt: "Medical illustration of the brain for dementia information",
-          },
-        };
+      const importedImage = treatments.find((entry) => entry.slug === slug)?.featuredImage;
+      if (featuredImage?.src === importedImage?.src) {
+        const replacement = treatmentCardPhotoOverrides[slug];
+        if (replacement) {
+          return { slug, image: replacement };
+        }
+        if (legacyImagesToReplace.has(slug)) {
+          return { slug, image: null };
+        }
       }
       return { slug, image: featuredImage };
     }),

@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
-import type { RowDataPacket } from "mysql2";
+import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import {
   canChangeAppointmentStatus,
+  getAppointmentSearchPattern,
   isFutureClinicTime,
   type AppointmentStatus,
   type ConsultationMode,
@@ -9,6 +10,11 @@ import {
   type NormalizedAppointmentUpdate,
 } from "@/lib/appointment-workflows.mjs";
 import { getMysqlPool } from "@/lib/mysql";
+import { writeAdminAuditLog } from "@/lib/admin-audit";
+import {
+  appointmentPrivacyNoticeVersion,
+  appointmentRequestRetentionDays,
+} from "@/lib/appointment-privacy";
 
 export type AppointmentRecord = {
   id: string;
@@ -21,6 +27,8 @@ export type AppointmentRecord = {
   scheduledDate: string | null;
   scheduledTime: string | null;
   status: AppointmentStatus;
+  contactConsentAt: string | null;
+  contactConsentNoticeVersion: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -45,6 +53,8 @@ type AppointmentRow = RowDataPacket & {
   scheduled_date: string | null;
   scheduled_time: string | null;
   status: AppointmentStatus;
+  contact_consent_at: string | null;
+  contact_consent_notice_version: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -73,6 +83,8 @@ function mapAppointment(row: AppointmentRow): AppointmentRecord {
     scheduledDate: row.scheduled_date,
     scheduledTime: row.scheduled_time,
     status: row.status,
+    contactConsentAt: row.contact_consent_at,
+    contactConsentNoticeVersion: row.contact_consent_notice_version,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -124,8 +136,9 @@ export async function createAppointmentRequest(
     await connection.execute(
       `INSERT INTO appointments
         (id, patient_name, phone, email, consultation_mode, requested_date,
-          requested_time, requester_ip_hash)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          requested_time, requester_ip_hash, contact_consent_at,
+          contact_consent_notice_version)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)`,
       [
         id,
         request.patientName,
@@ -135,6 +148,7 @@ export async function createAppointmentRequest(
         request.preferredDate,
         `${request.preferredTime}:00`,
         requesterIpHash,
+        appointmentPrivacyNoticeVersion,
       ],
     );
     await connection.commit();
@@ -181,9 +195,12 @@ export async function listAppointments(filters: AppointmentFilters) {
   const values: string[] = [];
   const query = filters.query.trim();
   if (query) {
-    conditions.push("(patient_name LIKE ? OR phone LIKE ? OR email LIKE ?)");
-    const search = `%${query}%`;
-    values.push(search, search, search);
+    conditions.push(
+      "(patient_name LIKE ? ESCAPE '\\\\' OR phone LIKE ? ESCAPE '\\\\' OR email LIKE ? ESCAPE '\\\\')",
+    );
+    const search = getAppointmentSearchPattern(query);
+    const phoneSearch = getAppointmentSearchPattern(query.replace(/[\s().-]/g, ""));
+    values.push(search, phoneSearch, search);
   }
   if (filters.status) {
     conditions.push("status = ?");
@@ -219,6 +236,8 @@ export async function listAppointments(filters: AppointmentFilters) {
       DATE_FORMAT(scheduled_date, '%Y-%m-%d') AS scheduled_date,
       TIME_FORMAT(scheduled_time, '%H:%i') AS scheduled_time,
       status,
+      DATE_FORMAT(contact_consent_at, '%Y-%m-%dT%H:%i:%sZ') AS contact_consent_at,
+      contact_consent_notice_version,
       DATE_FORMAT(created_at, '%Y-%m-%dT%H:%i:%sZ') AS created_at,
       DATE_FORMAT(updated_at, '%Y-%m-%dT%H:%i:%sZ') AS updated_at
     FROM appointments ${where}
@@ -230,6 +249,75 @@ export async function listAppointments(filters: AppointmentFilters) {
     totalFiltered: Number(countRows[0]?.total ?? 0),
     counts,
   };
+}
+
+export async function countExpiredClosedAppointments() {
+  const [rows] = await getMysqlPool().query<Array<RowDataPacket & { total: number }>>(
+    `SELECT COUNT(*) AS total FROM appointments
+    WHERE status IN ('COMPLETED', 'CANCELLED')
+      AND COALESCE(closed_at, updated_at) <= DATE_SUB(UTC_TIMESTAMP(), INTERVAL ${appointmentRequestRetentionDays} DAY)`,
+  );
+  return Number(rows[0]?.total ?? 0);
+}
+
+export async function purgeExpiredClosedAppointments(actorEmail: string) {
+  const connection = await getMysqlPool().getConnection();
+  try {
+    await connection.beginTransaction();
+    await connection.execute(
+      `DELETE FROM appointment_request_limits
+      WHERE updated_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 30 DAY)`,
+    );
+    await connection.execute(
+      `UPDATE appointments SET closed_at = updated_at
+      WHERE closed_at IS NULL AND status IN ('COMPLETED', 'CANCELLED')`,
+    );
+    let deletedCount = 0;
+    while (true) {
+      const [rows] = await connection.execute<Array<RowDataPacket & { id: string }>>(
+        `SELECT id FROM appointments
+        WHERE status IN ('COMPLETED', 'CANCELLED')
+          AND closed_at <= DATE_SUB(UTC_TIMESTAMP(), INTERVAL ${appointmentRequestRetentionDays} DAY)
+        ORDER BY closed_at, id
+        LIMIT 500
+        FOR UPDATE`,
+      );
+      const ids = rows.map((row) => row.id);
+      if (!ids.length) {
+        break;
+      }
+
+      const placeholders = ids.map(() => "?").join(", ");
+      await connection.execute(
+        `DELETE FROM admin_audit_log
+        WHERE entity_type = 'APPOINTMENT' AND entity_id IN (${placeholders})`,
+        ids,
+      );
+      const [result] = await connection.execute<ResultSetHeader>(
+        `DELETE FROM appointments WHERE id IN (${placeholders})`,
+        ids,
+      );
+      deletedCount += Number(result.affectedRows);
+    }
+
+    if (deletedCount > 0) {
+      await writeAdminAuditLog(
+        connection,
+        actorEmail,
+        "APPOINTMENTS_PURGED",
+        "APPOINTMENT",
+        null,
+        { deletedCount, retentionDays: appointmentRequestRetentionDays },
+      );
+    }
+    await connection.commit();
+    return deletedCount;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
 }
 
 export async function updateAppointment(
@@ -292,9 +380,20 @@ export async function updateAppointment(
 
     await connection.execute(
       `UPDATE appointments
-      SET status = ?, consultation_mode = ?, scheduled_date = ?, scheduled_time = ?
+      SET status = ?, consultation_mode = ?, scheduled_date = ?, scheduled_time = ?,
+        closed_at = CASE
+          WHEN ? IN ('COMPLETED', 'CANCELLED') THEN COALESCE(closed_at, UTC_TIMESTAMP())
+          ELSE NULL
+        END
       WHERE id = ?`,
-      [update.status, update.consultationMode, scheduledDate, scheduledTime, id],
+      [
+        update.status,
+        update.consultationMode,
+        scheduledDate,
+        scheduledTime,
+        update.status,
+        id,
+      ],
     );
     await connection.execute(
       `INSERT INTO admin_audit_log (actor_email, action, entity_type, entity_id, details)

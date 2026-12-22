@@ -59,6 +59,71 @@
   margin-bottom: 22px;
 }
 
+.retentionPanel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 18px;
+  padding: 15px 18px;
+  border: 1px solid #f0e2dd;
+  border-radius: 9px;
+  background: #fffaf7;
+}
+
+.retentionPanel strong {
+  color: #3b171d;
+  font-size: 12px;
+}
+
+.retentionPanel p {
+  margin: 4px 0 0;
+  color: #735e5a;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.retentionStatus {
+  margin: 0;
+  color: #735e5a;
+  font-size: 11px;
+}
+
+.retentionButton {
+  min-height: 36px;
+  padding: 0 13px;
+  border: 1px solid #a63e36;
+  border-radius: 6px;
+  background: #fff;
+  color: #8d2923;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.retentionButton:hover {
+  background: #fff0ef;
+}
+
+.retentionNotice,
+.retentionError {
+  margin: 0 0 16px;
+  padding: 12px 15px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+
+.retentionNotice {
+  background: #edf0f3;
+  color: #485766;
+}
+
+.retentionError {
+  background: #fff0ef;
+  color: #a63e36;
+}
+
 .stats > div,
 .panel {
   border: 1px solid #f3ece8;
@@ -379,6 +444,11 @@
   }
 
   .header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .retentionPanel {
     align-items: flex-start;
     flex-direction: column;
   }

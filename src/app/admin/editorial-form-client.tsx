@@ -11,7 +11,10 @@ import {
   buildTreatmentSectionsFromLegacy,
   getEmptyTreatmentSections,
 } from "@/lib/treatment-sections";
-import { saveEditorialEntryAction } from "@/app/admin/actions";
+import {
+  saveBlogEntryAction,
+  saveTreatmentEntryAction,
+} from "@/app/admin/actions";
 import { uploadEditorialMediaAction } from "@/app/admin/media-actions";
 import { EditorialContentEditor } from "./content-editor";
 import { TreatmentSectionsEditor } from "./treatment-sections-editor";
@@ -19,20 +22,23 @@ import styles from "./admin.module.scss";
 
 export function EditorialFormClient({
   entry,
-  defaultType,
+  entryType,
   content,
   images,
   defaultPublishAtLocal,
   defaultTimezone,
 }: {
   entry?: EditorialEntry;
-  defaultType?: EditorialEntry["type"];
+  entryType: EditorialEntry["type"];
   content: NonNullable<EditorialEntry["content"]>;
   images: EditorialImage[];
   defaultPublishAtLocal: string;
   defaultTimezone: string;
 }) {
-  const [state, action, pending] = useActionState(saveEditorialEntryAction, {});
+  const [state, action, pending] = useActionState(
+    entryType === "treatment" ? saveTreatmentEntryAction : saveBlogEntryAction,
+    {},
+  );
   const [uploadState, uploadAction, uploadPending] = useActionState(
     uploadEditorialMediaAction,
     {},
@@ -40,7 +46,6 @@ export function EditorialFormClient({
   const [featuredImage, setFeaturedImage] = useState<string | null>(
     entry?.featuredImage ? JSON.stringify(entry.featuredImage) : null,
   );
-  const [contentType, setContentType] = useState(entry?.type ?? defaultType ?? "post");
   const [title, setTitle] = useState(entry?.title ?? "");
   const [treatmentSections] = useState<TreatmentSection[]>(() => {
     if (entry?.type === "treatment" && entry.treatmentSections !== undefined) {
@@ -51,7 +56,7 @@ export function EditorialFormClient({
         entry.slug,
       );
     }
-    return contentType === "treatment"
+    return entryType === "treatment"
       ? buildTreatmentSectionsFromLegacy(
           entry?.title ?? "",
           content,
@@ -96,10 +101,18 @@ export function EditorialFormClient({
     <main className={styles.content}>
       <header className={styles.pageHeading}>
         <div>
-          <p className={styles.eyebrow}>Editorial workspace</p>
-          <h1>{entry ? "Edit content" : "Create content"}</h1>
+          <p className={styles.eyebrow}>
+            {entryType === "treatment" ? "Treatment management" : "Blog management"}
+          </p>
+          <h1>
+            {entry
+              ? entryType === "treatment" ? "Edit treatment" : "Edit blog post"
+              : entryType === "treatment" ? "Create treatment" : "Create blog post"}
+          </h1>
           <p className={styles.subheading}>
-            Draft an article or treatment page for the public site.
+            {entryType === "treatment"
+              ? "Manage this treatment page separately from blog posts."
+              : "Manage this blog post separately from treatment pages."}
           </p>
         </div>
         {entry?.id ? (
@@ -114,7 +127,10 @@ export function EditorialFormClient({
       <form action={uploadAction} className={`${styles.panel} ${styles.mediaUploadPanel}`}>
         <div>
           <h2>Upload a featured image</h2>
-          <p>PNG, JPEG or WebP, up to 5 MB. Images are stored in MySQL.</p>
+          <p>
+            PNG, JPEG or WebP, up to 5 MB. Uploads are public immediately, including drafts.
+            Use only images cleared for public use; never upload patient-identifiable or confidential images.
+          </p>
         </div>
         <label className={styles.field}>
           Image file
@@ -130,21 +146,9 @@ export function EditorialFormClient({
         </button>
       </form>
       <form action={action} className={`${styles.panel} ${styles.formPanel}`}>
+        <input type="hidden" name="type" value={entryType} />
         {entry ? <input type="hidden" name="id" value={entry.id} /> : null}
         <div className={styles.formGrid}>
-          <label className={styles.field}>
-            Content type
-            <select
-              name="type"
-              value={contentType}
-              onChange={(event) =>
-                setContentType(event.target.value === "treatment" ? "treatment" : "post")
-              }
-            >
-              <option value="post">Article</option>
-              <option value="treatment">Treatment page</option>
-            </select>
-          </label>
           <label className={styles.field}>
             Publish date and time
             <input
@@ -228,9 +232,9 @@ export function EditorialFormClient({
               Editorial planning only; this is not emitted as a keywords meta tag.
             </span>
           </label>
-          {contentType === "post" ? (
+          {entryType === "post" ? (
             <label className={styles.field}>
-              Category
+              Blog category
               <input
                 name="category"
                 defaultValue={entry?.type === "post" ? entry.category : ""}
@@ -258,17 +262,17 @@ export function EditorialFormClient({
             </span>
           </label>
           <label className={`${styles.field} ${styles.wideField}`}>
-            {contentType === "treatment"
+            {entryType === "treatment"
               ? "Treatment page introduction"
-              : "Search / card excerpt"}
+              : "Blog summary"}
             <textarea name="excerpt" defaultValue={entry?.excerpt} maxLength={5000} required />
-            {contentType === "treatment" ? (
+            {entryType === "treatment" ? (
               <span className={styles.helpText}>
                 A short, treatment-specific summary shown beneath the page title.
               </span>
             ) : null}
           </label>
-          {contentType === "post" ? (
+          {entryType === "post" ? (
             <EditorialContentEditor content={content} images={availableImages} />
           ) : (
             <>
@@ -309,7 +313,12 @@ export function EditorialFormClient({
                   ? "Schedule / publish"
                   : "Save draft"}
           </button>
-          <Link className={styles.secondaryButton} href="/admin">Cancel</Link>
+          <Link
+            className={styles.secondaryButton}
+            href={`/admin?type=${entryType}#entry-list-heading`}
+          >
+            Cancel
+          </Link>
         </div>
         {entry?.id ? (
           <p className={styles.helpText}>

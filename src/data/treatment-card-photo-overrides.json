@@ -1,0 +1,135 @@
+{
+  "imageOverrides": {
+    "neurocysticercosis": {
+      "src": "/images/treatment-cards/neurocysticercosis.jpg",
+      "alt": "A clinician reviews brain scans with a patient during a consultation.",
+      "width": 1344,
+      "height": 756
+    },
+    "spondylolisthesis": {
+      "src": "/images/treatment-cards/spondylolisthesis.jpg",
+      "alt": "A clinician explains lumbar X-rays and a spine model to a patient.",
+      "width": 1344,
+      "height": 756
+    },
+    "sciatica": {
+      "src": "/images/treatment-cards/sciatica.jpg",
+      "alt": "A clinician discusses lumbar MRI findings with a patient experiencing back pain.",
+      "width": 1344,
+      "height": 756
+    },
+    "minimally-invasive-spine-surgery": {
+      "src": "/images/treatment-cards/minimally-invasive-spine-surgery.jpg",
+      "alt": "A clinician explains spinal instruments and imaging to a patient.",
+      "width": 1344,
+      "height": 756
+    },
+    "lumbar-pivd": {
+      "src": "/images/treatment-cards/lumbar-pivd.jpg",
+      "alt": "A clinician discusses lumbar spine MRI findings with a patient.",
+      "width": 1344,
+      "height": 756
+    },
+    "intradural-extramedullar-tumor": {
+      "src": "/images/treatment-cards/intradural-extramedullary-tumour.jpg",
+      "alt": "A clinician explains spinal MRI and a spine model to a patient.",
+      "width": 1344,
+      "height": 756
+    },
+    "endoscopic-brain-surgery": {
+      "src": "/images/treatment-cards/endoscopic-brain-surgery.jpg",
+      "alt": "A neurosurgical team performing a brain procedure with endoscopic equipment.",
+      "width": 1344,
+      "height": 756
+    },
+    "atlanto-axial-dislocation": {
+      "src": "/images/treatment-cards/atlanto-axial-dislocation.jpg",
+      "alt": "A clinician discusses cervical spine imaging with a patient wearing a neck brace.",
+      "width": 1344,
+      "height": 756
+    },
+    "cervical-spondylotic-myleopathy": {
+      "src": "/images/treatment-cards/cervical-spondylotic-myelopathy.jpg",
+      "alt": "A clinician reviews cervical spine MRI with a patient wearing a neck brace.",
+      "width": 1344,
+      "height": 756
+    },
+    "chronic-subdural-hematoma": {
+      "src": "/images/treatment-cards/chronic-subdural-hematoma.jpg",
+      "alt": "A clinician discussing brain scans with a patient wearing a head dressing.",
+      "width": 1344,
+      "height": 756
+    },
+    "back-pain-treatment": {
+      "src": "/images/treatment-heroes/back-pain.png",
+      "alt": "A person holding their lower back where they feel pain.",
+      "width": 2000,
+      "height": 550
+    },
+    "spine-disorders-treatment": {
+      "src": "/images/site-content/pexels-photo-6502020-6502020-scaled-r3tfrp7j5hrd9sue38z1s8mjmumv8g1j27j95kprto-16fafcc544.jpg",
+      "alt": "A young man examines a spinal X-ray in a clinic.",
+      "width": 500,
+      "height": 310
+    },
+    "headache-treatment": {
+      "src": "/images/treatment-heroes/headache.png",
+      "alt": "A woman presses her temples while experiencing head pain.",
+      "width": 2000,
+      "height": 650
+    },
+    "migraine-treatment": {
+      "src": "/images/treatment-heroes/migraine.png",
+      "alt": "A woman holds her head while experiencing migraine pain.",
+      "width": 2000,
+      "height": 663
+    },
+    "neuro-infections-treatment": {
+      "src": "/images/treatment-heroes/neuro-infections.png",
+      "alt": "A person experiencing head discomfort against a medical background.",
+      "width": 2000,
+      "height": 877
+    },
+    "dementia-treatment": {
+      "src": "/images/site-content/dementia-r3szl117uj0x490rt7nr4dzit22e7cqg33lvni5wc8-b7124c3cd1.jpg",
+      "alt": "Older adult pictured in a dementia-awareness image.",
+      "width": 600,
+      "height": 1100
+    },
+    "parkinsons-disease-treatment": {
+      "src": "/images/treatment-heroes/parkinsons-disease.png",
+      "alt": "A therapist assisting an older adult with a mobility exercise.",
+      "width": 2000,
+      "height": 654
+    },
+    "cerebral-palsy-treatment": {
+      "src": "/images/treatment-heroes/cerebral-palsy.png",
+      "alt": "A patient receiving hands-on neurological rehabilitation.",
+      "width": 2000,
+      "height": 634
+    },
+    "stroke-paralysis-treatment": {
+      "src": "/images/treatment-heroes/stroke-paralysis.png",
+      "alt": "A clinician assisting a patient during neurological care.",
+      "width": 2000,
+      "height": 596
+    },
+    "hydrocephalus": {
+      "src": "/images/site-content/pexels-photo-30686717-30686717-1-scaled-r3rsqta0sflt46rulqj0e5cqguv7bt3wy94gnqycrs-83acfcc002.jpg",
+      "alt": "A surgeon in protective gear conducting a medical procedure.",
+      "width": 450,
+      "height": 580
+    }
+  },
+  "legacyImagesToReplace": [
+    "hydrocephalus",
+    "headache-treatment",
+    "migraine-treatment",
+    "neuro-infections-treatment",
+    "back-pain-treatment",
+    "spine-disorders-treatment",
+    "dementia-treatment",
+    "parkinsons-disease-treatment",
+    "cerebral-palsy-treatment"
+  ]
+}

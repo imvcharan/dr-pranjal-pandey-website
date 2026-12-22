@@ -257,11 +257,11 @@ async function readFeaturedImage(formData: FormData) {
   }
 }
 
-async function readEntry(formData: FormData) {
-  const typeValue = String(formData.get("type") ?? "");
-  if (typeValue !== "post" && typeValue !== "treatment") {
-    throw new EditorialInputError("Choose either an article or a treatment guide.");
+async function readEntry(formData: FormData, expectedType: "post" | "treatment") {
+  if (formData.get("type") !== expectedType) {
+    throw new EditorialInputError("This form belongs to another content area. Reload it and try again.");
   }
+  const typeValue = expectedType;
   const slug = requiredField(formData, "slug", 191);
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
     throw new EditorialInputError("Slug must use lowercase letters, numbers and single hyphens.");
@@ -316,15 +316,38 @@ function revalidateEditorialPages(slug?: string) {
   }
 }
 
-export async function saveEditorialEntryAction(
+type EditorialContentType = "post" | "treatment";
+
+function readContentTypeScope(formData: FormData): EditorialContentType | undefined {
+  const type = String(formData.get("type") ?? "");
+  if (!type) {
+    return undefined;
+  }
+  if (type !== "post" && type !== "treatment") {
+    throw new Error("Choose a valid content area.");
+  }
+  return type;
+}
+
+function adminContentNoticePath(type: EditorialContentType | undefined, notice: string) {
+  const params = new URLSearchParams();
+  if (type) {
+    params.set("type", type);
+  }
+  params.set("notice", notice);
+  return `/admin?${params.toString()}#entry-list-heading`;
+}
+
+async function saveEditorialEntryForType(
   _previousState: EditorialSaveState,
   formData: FormData,
+  expectedType: "post" | "treatment",
 ): Promise<EditorialSaveState> {
   const actor = await requireAdmin();
   const id = String(formData.get("id") ?? "");
   let entry: Awaited<ReturnType<typeof readEntry>>;
   try {
-    entry = await readEntry(formData);
+    entry = await readEntry(formData, expectedType);
   } catch (error) {
     if (error instanceof EditorialInputError) {
       return { error: error.message };
@@ -340,6 +363,9 @@ export async function saveEditorialEntryAction(
     const previous = await findEntryById(id);
     if (!previous) {
       return { error: "This content was removed or is no longer available. Reload the library." };
+    }
+    if (previous.type !== expectedType) {
+      return { error: "This item belongs to another content area. Reload the library." };
     }
     const savedEntry = {
       ...entry,
@@ -364,7 +390,7 @@ export async function saveEditorialEntryAction(
     }
     revalidateEditorialPages(previous.slug);
     revalidateEditorialPages(savedEntry.slug);
-    redirect("/admin?notice=saved");
+    redirect(`/admin?type=${expectedType}&notice=saved#entry-list-heading`);
   }
 
   try {
@@ -380,7 +406,21 @@ export async function saveEditorialEntryAction(
     throw error;
   }
   revalidateEditorialPages(entry.slug);
-  redirect("/admin?notice=created");
+  redirect(`/admin?type=${expectedType}&notice=created#entry-list-heading`);
+}
+
+export async function saveBlogEntryAction(
+  previousState: EditorialSaveState,
+  formData: FormData,
+): Promise<EditorialSaveState> {
+  return saveEditorialEntryForType(previousState, formData, "post");
+}
+
+export async function saveTreatmentEntryAction(
+  previousState: EditorialSaveState,
+  formData: FormData,
+): Promise<EditorialSaveState> {
+  return saveEditorialEntryForType(previousState, formData, "treatment");
 }
 
 function isDuplicateSlugError(
@@ -396,27 +436,35 @@ function isDuplicateSlugError(
 export async function toggleEditorialEntryAction(formData: FormData) {
   const actor = await requireAdmin();
   const id = requiredField(formData, "id", 36);
+  const expectedType = readContentTypeScope(formData);
   const entry = await findEntryById(id);
   if (!entry) {
     throw new Error("The editorial entry no longer exists.");
   }
+  if (expectedType && entry.type !== expectedType) {
+    throw new Error("This item belongs to another content area. Reload the library.");
+  }
   const published = formData.get("published") === "true";
-  await setEditorialEntryPublished(id, published, actor);
+  await setEditorialEntryPublished(id, published, actor, expectedType);
   revalidateEditorialPages(entry.slug);
-  redirect("/admin?notice=updated");
+  redirect(adminContentNoticePath(expectedType, "updated"));
 }
 
 export async function deleteEditorialEntryAction(formData: FormData) {
   const actor = await requireAdmin();
   const id = requiredField(formData, "id", 36);
+  const expectedType = readContentTypeScope(formData);
   const entry = await findEntryById(id);
   if (!entry) {
     throw new Error("The editorial entry no longer exists.");
   }
-  await trashEditorialEntry(id, actor);
+  if (expectedType && entry.type !== expectedType) {
+    throw new Error("This item belongs to another content area. Reload the library.");
+  }
+  await trashEditorialEntry(id, actor, expectedType);
   revalidateEditorialPages(entry.slug);
   revalidatePath("/admin/trash");
-  redirect("/admin?notice=trashed");
+  redirect(adminContentNoticePath(expectedType, "trashed"));
 }
 
 export async function restoreTrashedEntryAction(formData: FormData) {
@@ -466,6 +514,7 @@ export async function bulkEditorialEntriesAction(
   formData: FormData,
 ): Promise<EditorialSaveState> {
   const actor = await requireAdmin();
+  const expectedType = readContentTypeScope(formData);
   const operation = String(formData.get("operation") ?? "");
   const bulkOperation = operation === "publish" || operation === "unpublish" || operation === "trash"
     ? operation
@@ -481,12 +530,17 @@ export async function bulkEditorialEntriesAction(
       ids,
       bulkOperation,
       actor,
+      expectedType,
     );
     for (const slug of updatedSlugs) {
       revalidateEditorialPages(slug);
     }
   } catch (error) {
-    if (error instanceof Error && error.message.includes("No changes were made")) {
+    if (
+      error instanceof Error &&
+      (error.message.includes("No changes were made") ||
+        error.message.includes("another content area"))
+    ) {
       return { error: error.message };
     }
     const databaseMessage = reportDatabaseFailure("Admin bulk operation database failure", error);
@@ -497,5 +551,5 @@ export async function bulkEditorialEntriesAction(
   }
   revalidatePath("/admin");
   revalidatePath("/admin/trash");
-  redirect(`/admin?notice=bulk-${operation}`);
+  redirect(adminContentNoticePath(expectedType, `bulk-${operation}`));
 }

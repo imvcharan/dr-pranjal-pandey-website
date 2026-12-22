@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import test from "node:test";
+import { getUniqueEditorialCardImages } from "../src/lib/editorial-workflows.mjs";
 
 const content = JSON.parse(
   await readFile(
@@ -17,6 +18,12 @@ const wordpressContent = JSON.parse(
 const documentTitleSlugs = JSON.parse(
   await readFile(
     new URL("../src/data/treatment-document-slugs.json", import.meta.url),
+    "utf8",
+  ),
+);
+const treatmentCardPhotoConfiguration = JSON.parse(
+  await readFile(
+    new URL("../src/data/treatment-card-photo-overrides.json", import.meta.url),
     "utf8",
   ),
 );
@@ -120,6 +127,45 @@ test("treatment entries have unique, patient-focused hero introductions", () => 
         ),
     ),
   );
+});
+
+test("treatment cards use unique local photos or blank placeholders for unsuitable legacy art", async () => {
+  const treatmentsBySlug = new Map(
+    wordpressContent.treatments.map((entry) => [entry.slug, entry]),
+  );
+  const legacyImagesToReplace = new Set(
+    treatmentCardPhotoConfiguration.legacyImagesToReplace,
+  );
+  const imageOverrides = treatmentCardPhotoConfiguration.imageOverrides;
+  const unsuitableSources = treatmentCardPhotoConfiguration.legacyImagesToReplace
+    .map((slug) => treatmentsBySlug.get(slug)?.featuredImage?.src)
+    .filter(Boolean);
+  const selectedImages = getUniqueEditorialCardImages(
+    wordpressContent.treatments.map((entry) => ({
+      slug: entry.slug,
+      image:
+        imageOverrides[entry.slug] ??
+        (legacyImagesToReplace.has(entry.slug) ? null : entry.featuredImage),
+    })),
+    unsuitableSources,
+  );
+
+  for (const [slug, image] of Object.entries(imageOverrides)) {
+    assert.ok(treatmentsBySlug.has(slug), `photo override has unknown treatment ${slug}`);
+    assert.equal(selectedImages.get(slug)?.src, image.src, `${slug} photo was not selected`);
+    assert.ok(image.alt.trim().length > 0, `${slug} photo has no alt text`);
+    assert.ok(image.width > 0 && image.height > 0, `${slug} photo has invalid dimensions`);
+    await access(new URL(`../public${image.src}`, import.meta.url));
+  }
+
+  for (const slug of legacyImagesToReplace) {
+    if (!Object.hasOwn(imageOverrides, slug)) {
+      assert.equal(selectedImages.has(slug), false, `${slug} should use a blank placeholder`);
+    }
+  }
+
+  const selectedSources = [...selectedImages.values()].map((image) => image.src);
+  assert.equal(new Set(selectedSources).size, selectedSources.length);
 });
 
 test("database setup imports structured treatment content after migrations and seeding", () => {
