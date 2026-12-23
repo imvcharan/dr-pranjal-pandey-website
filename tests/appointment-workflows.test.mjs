@@ -17,6 +17,7 @@ test("normalizes a patient request without retaining optional empty email", () =
       patientName: "  Sam Patient ",
       phone: "+91 88009 24351",
       email: " ",
+      contactMethods: ["WHATSAPP", "CALL", "CALL"],
       consultationMode: "IN_PERSON",
       preferredDate: "2026-12-18",
       preferredTime: "09:30",
@@ -29,6 +30,7 @@ test("normalizes a patient request without retaining optional empty email", () =
     patientName: "Sam Patient",
     phone: "+918800924351",
     email: null,
+    contactMethods: ["CALL", "WHATSAPP"],
     consultationMode: "IN_PERSON",
     preferredDate: "2026-12-18",
     preferredTime: "09:30",
@@ -42,6 +44,7 @@ test("requires explicit consent and escapes appointment search prefixes", () => 
         patientName: "Sam Patient",
         phone: "8800924351",
         email: "",
+        contactMethods: ["CALL"],
         consultationMode: "IN_PERSON",
         preferredDate: "2026-12-18",
         preferredTime: "09:30",
@@ -61,6 +64,7 @@ test("rejects past or malformed preferred appointment times", () => {
         patientName: "Sam Patient",
         phone: "8800924351",
         email: "",
+        contactMethods: ["CALL"],
         consultationMode: "ONLINE",
         preferredDate: "2026-12-17",
         preferredTime: "20:00",
@@ -76,6 +80,7 @@ test("rejects past or malformed preferred appointment times", () => {
         patientName: "Sam Patient",
         phone: "not-a-phone",
         email: "",
+        contactMethods: ["CALL"],
         consultationMode: "ONLINE",
         preferredDate: "2026-12-18",
         preferredTime: "09:30",
@@ -97,6 +102,7 @@ test("limits patient requests to 90 days ahead using the clinic timezone", () =>
         patientName: "Sam Patient",
         phone: "8800924351",
         email: "",
+        contactMethods: ["CALL"],
         consultationMode: "IN_PERSON",
         preferredDate: lastAllowedDate,
         preferredTime: "10:00",
@@ -111,6 +117,7 @@ test("limits patient requests to 90 days ahead using the clinic timezone", () =>
         patientName: "Sam Patient",
         phone: "8800924351",
         email: "",
+        contactMethods: ["CALL"],
         consultationMode: "IN_PERSON",
         preferredDate: "2027-03-18",
         preferredTime: "10:00",
@@ -119,6 +126,32 @@ test("limits patient requests to 90 days ahead using the clinic timezone", () =>
       now,
     ),
     /within the next 90 days/,
+  );
+});
+
+test("requires a valid contact method and an email address when email is selected", () => {
+  const request = {
+    patientName: "Sam Patient",
+    phone: "8800924351",
+    email: "",
+    contactMethods: ["EMAIL"],
+    consultationMode: "IN_PERSON",
+    preferredDate: "2026-12-18",
+    preferredTime: "10:00",
+    consent: true,
+  };
+
+  assert.throws(
+    () => normalizeAppointmentRequest({ ...request, contactMethods: [] }, now),
+    /Select at least one valid contact method/,
+  );
+  assert.throws(
+    () => normalizeAppointmentRequest({ ...request, contactMethods: ["FAX"] }, now),
+    /Select at least one valid contact method/,
+  );
+  assert.throws(
+    () => normalizeAppointmentRequest(request, now),
+    /Enter an email address to select email contact/,
   );
 });
 

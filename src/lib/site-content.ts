@@ -3,6 +3,7 @@ export const contactDetails = {
   phoneTel: "+918800924351",
   email: "info@drpranjal.com",
   address: "J-203, Basement, Block J, Saket, New Delhi, Delhi 110017, India",
+  workingHours: "Mon-Sun: 9:00 AM - 8:00 PM",
 };
 
 export const googleBusinessProfile = {

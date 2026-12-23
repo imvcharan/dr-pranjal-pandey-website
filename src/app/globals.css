@@ -19,17 +19,17 @@
   --accent-amber: #f7b347;
   --dark-plum: #250f19;
   --warm-cream: #fff2e8;
-  --serif: Georgia, "Times New Roman", serif;
+  --serif: Arial, Helvetica, sans-serif;
   --sans: Arial, Helvetica, sans-serif;
   --type-caption: 0.75rem;
   --type-small: 0.875rem;
-  --type-body: 0.9375rem;
-  --type-lead: 1.0625rem;
+  --type-body: 1rem;
+  --type-lead: 1.125rem;
   --type-h4: 1.25rem;
-  --type-h3: clamp(1.25rem, 2vw, 1.75rem);
-  --type-h2: clamp(1.625rem, 2.7vw, 2.25rem);
-  --type-display: clamp(1.875rem, 3.5vw, 2.875rem);
-  --body-leading: 1.65;
+  --type-h3: clamp(1.375rem, 2vw, 1.75rem);
+  --type-h2: clamp(1.75rem, 2.7vw, 2.25rem);
+  --type-display: clamp(2rem, 3.5vw, 3rem);
+  --body-leading: 1.6;
 }
 
 @theme inline {
@@ -805,7 +805,7 @@ iframe {
   justify-content: center;
   gap: 11px;
   color: var(--navy);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -2372,7 +2372,7 @@ iframe {
 
   .header-appointment {
     padding-inline: 10px;
-    font-size: 8px;
+    font-size: var(--type-caption);
   }
 
   .hero-grid {
@@ -2411,6 +2411,28 @@ iframe {
   .footer-main {
     grid-template-columns: 1.1fr 0.55fr 1fr auto;
     gap: 20px;
+  }
+}
+
+@media (max-width: 900px) {
+  .footer-main {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .footer-brand-column,
+  .footer-appointment {
+    grid-column: 1 / -1;
+  }
+
+  .footer-brand-column {
+    padding-bottom: 16px;
+    border-right: 0;
+    border-bottom: 1px solid rgba(234, 197, 190, 0.24);
+  }
+
+  .footer-appointment {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
   }
 }
 
@@ -2493,7 +2515,7 @@ iframe {
   .hero-description {
     max-width: 470px;
     margin: 13px 0 17px;
-    font-size: 12px;
+    font-size: var(--type-small);
     text-align: left;
   }
 
@@ -2546,7 +2568,7 @@ iframe {
   .ribbon-item {
     flex-direction: column;
     gap: 2px;
-    font-size: 8px;
+    font-size: 9px;
     line-height: 1.25;
     text-align: center;
   }
@@ -2983,7 +3005,15 @@ iframe {
 
 @media (max-width: 380px) {
   .brand-type small {
-    font-size: 6px;
+    display: none;
+  }
+
+  .footer-brand small {
+    display: none;
+  }
+
+  .header-topbar-note {
+    display: none;
   }
 
   .hero h1 {
@@ -5119,7 +5149,7 @@ iframe {
 }
 
 .header-appointment {
-  font-size: 0.6875rem;
+  font-size: var(--type-caption);
 }
 
 @media (max-width: 1040px) {
@@ -5128,7 +5158,7 @@ iframe {
   }
 
   .header-appointment {
-    font-size: 0.625rem;
+    font-size: var(--type-caption);
   }
 }
 
@@ -6145,19 +6175,46 @@ iframe {
   line-height: 1.45;
 }
 
-.treatment-doctor-rating-copy > a {
-  display: inline-flex;
-  gap: 6px;
+.treatment-doctor-rating-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
   margin-top: 7px;
+}
+
+.treatment-doctor-rating-actions > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: #981d28;
   font-size: 9px;
   font-weight: 800;
   text-decoration: none;
 }
 
-.treatment-doctor-rating-copy > a:hover {
+.treatment-doctor-rating-actions > a:first-child:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.treatment-doctor-rating-actions > .treatment-doctor-rate-link {
+  padding: 7px 10px;
+  border-radius: 999px;
+  background: linear-gradient(105deg, #981d28, #b32637);
+  box-shadow: 0 3px 8px rgba(152, 29, 40, 0.2);
+  color: #fff;
+  transition: box-shadow 160ms ease, transform 160ms ease;
+}
+
+.treatment-doctor-rating-actions > .treatment-doctor-rate-link:hover {
+  box-shadow: 0 5px 12px rgba(152, 29, 40, 0.28);
+  transform: translateY(-1px);
+}
+
+.treatment-doctor-rating-actions > a:focus-visible {
+  outline: 2px solid #e8a322;
+  outline-offset: 3px;
 }
 
 .treatment-doctor-metrics {
@@ -6728,5 +6785,78 @@ iframe {
 
   .treatment-doctor-detail-panel {
     padding: 13px;
+  }
+}
+
+body:not(:has(.adminFrame)):has(.site-header) :where(
+  small,
+  figcaption,
+  .header-topbar-inner > a,
+  .header-topbar-note,
+  .header-topbar-number,
+  .header-appointment,
+  .brand-type small,
+  .hero-qualifications,
+  .hero-kicker,
+  .hero-art-label,
+  .portrait-label,
+  .map-label,
+  .credential-index,
+  .video-card-category,
+  .step-number,
+  .ribbon-item,
+  .treatment-doctor-overview-heading > span,
+  .treatment-doctor-rating-copy > p:not(.treatment-doctor-panel-eyebrow),
+  .treatment-doctor-rating-actions > a,
+  .treatment-doctor-visit-list li,
+  .treatment-doctor-visit-note,
+  .treatment-doctor-credential-list li > span,
+  .treatment-doctor-metrics > div > span,
+  .care-card-copy > strong,
+  .treatment-doctor-credentials,
+  .treatment-doctor-contact strong,
+  .treatment-doctor-cta,
+  .treatment-doctor-credential-list strong,
+  .video-card-copy > span,
+  .certificate-showcase-index,
+  .certificate-showcase-index span,
+  .certificate-showcase-open,
+  .patient-testimonial-card figcaption span,
+  [class*="credentialCard"] > span,
+  [class*="faqTopicCard"] > p,
+  [class*="faqAsideNote"] > p:first-child,
+  [class*="faqTopics"] a span,
+  [class*="faqGroupHeading"] span,
+  [class*="storiesPrinciples"] > p,
+  [class*="storyQuote"] figcaption span,
+  [class*="Eyebrow"],
+  [class*="Count"],
+  [class*="Number"],
+  .clinic-name,
+  .clinic-phone,
+  .step-number,
+  [class*="eyebrow"],
+  [class*="caption"],
+  [class*="category"],
+  [class*="edition"],
+  [class*="index"],
+  [class*="meta"],
+  [class*="note"],
+  [class*="status"]
+) {
+  font-size: var(--type-caption);
+}
+
+body:not(:has(.adminFrame)):has(.site-header) :where(
+  .consultation-heading > p:not(.section-eyebrow),
+  .appointment-banner > p,
+  .appointment-banner .button
+) {
+  font-size: var(--type-small);
+}
+
+@media (max-width: 760px) {
+  body:not(:has(.adminFrame)):has(.site-header) .brand-type small {
+    display: none;
   }
 }

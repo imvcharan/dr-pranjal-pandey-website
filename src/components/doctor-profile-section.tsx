@@ -97,13 +97,23 @@ export function DoctorProfileSection({ id }: { id?: string }) {
                 Rated {googleBusinessProfile.rating.toFixed(1)} out of 5 from{" "}
                 {googleBusinessProfile.reviewCount} Google reviews.
               </p>
-              <a
-                href={googleBusinessProfile.url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Read Google reviews <span aria-hidden="true">↗</span>
-              </a>
+              <div className="treatment-doctor-rating-actions">
+                <a
+                  href={googleBusinessProfile.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Read Google reviews <span aria-hidden="true">↗</span>
+                </a>
+                <a
+                  className="treatment-doctor-rate-link"
+                  href={googleBusinessProfile.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Rate Dr. Pranjal <span aria-hidden="true">↗</span>
+                </a>
+              </div>
             </div>
           </section>
 

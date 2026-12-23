@@ -59,7 +59,7 @@
 .sectionEyebrow {
   margin: 0 0 12px;
   color: var(--accent-coral);
-  font-size: 11px;
+  font-size: var(--type-caption);
   font-weight: 800;
   letter-spacing: 0.13em;
   line-height: 1.4;
@@ -233,7 +233,7 @@
   display: inline-block;
   margin-bottom: 17px;
   color: #a52b42;
-  font-size: 11px;
+  font-size: var(--type-caption);
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;

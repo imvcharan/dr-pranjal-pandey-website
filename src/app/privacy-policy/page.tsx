@@ -19,25 +19,27 @@ export default function PrivacyPolicyPage() {
         <p className={styles.eyebrow}>Patient information</p>
         <h1>Appointment request privacy notice</h1>
         <p className={styles.updated}>
-          Version {appointmentPrivacyNoticeVersion} · Updated 22 December 2026
+          Version {appointmentPrivacyNoticeVersion} · Updated 23 December 2026
         </p>
 
         <section className={styles.section}>
           <h2>Information you submit</h2>
           <p>
-            The appointment form collects your name, phone number, optional email address,
-            consultation preference, and preferred date and time. Please do not include
-            symptoms, medical reports, or other sensitive health information in the form.
+            The appointment form collects your name, phone number, email address when you
+            select email contact, the contact methods you select, consultation preference,
+            and preferred date and time. Please do not include symptoms, medical reports, or
+            other sensitive health information in the form.
           </p>
         </section>
 
         <section className={styles.section}>
           <h2>How the clinic uses it</h2>
           <p>
-            Clinic staff use these details to contact you about your request and coordinate
-            an appointment. A request is not a confirmed appointment; the clinic confirms
-            availability by phone. The site also stores a hashed network identifier to limit
-            automated submissions; that rate-limit record is removed after 30 days.
+            Clinic staff use these details and your selected contact methods to contact you
+            about your request and coordinate an appointment. A request is not a confirmed
+            appointment; the clinic will follow up using the methods you selected. The site
+            also stores a hashed network identifier to limit automated submissions; that
+            rate-limit record is removed after 30 days.
           </p>
         </section>
 

@@ -5,7 +5,9 @@ import {
   getAppointmentSearchPattern,
   isFutureClinicTime,
   type AppointmentStatus,
+  type ContactMethod,
   type ConsultationMode,
+  contactMethodOptions,
   type NormalizedAppointmentRequest,
   type NormalizedAppointmentUpdate,
 } from "@/lib/appointment-workflows.mjs";
@@ -21,6 +23,7 @@ export type AppointmentRecord = {
   patientName: string;
   phone: string;
   email: string | null;
+  contactMethods: ContactMethod[];
   consultationMode: ConsultationMode;
   requestedDate: string;
   requestedTime: string;
@@ -47,6 +50,7 @@ type AppointmentRow = RowDataPacket & {
   patient_name: string;
   phone: string;
   email: string | null;
+  contact_methods: string | null;
   consultation_mode: ConsultationMode;
   requested_date: string;
   requested_time: string;
@@ -77,6 +81,9 @@ function mapAppointment(row: AppointmentRow): AppointmentRecord {
     patientName: row.patient_name,
     phone: row.phone,
     email: row.email,
+    contactMethods: contactMethodOptions.filter((method) =>
+      (row.contact_methods ?? "").split(",").includes(method),
+    ),
     consultationMode: row.consultation_mode,
     requestedDate: row.requested_date,
     requestedTime: row.requested_time,
@@ -135,15 +142,16 @@ export async function createAppointmentRequest(
     const id = randomUUID();
     await connection.execute(
       `INSERT INTO appointments
-        (id, patient_name, phone, email, consultation_mode, requested_date,
+        (id, patient_name, phone, email, contact_methods, consultation_mode, requested_date,
           requested_time, requester_ip_hash, contact_consent_at,
           contact_consent_notice_version)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)`,
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)`,
       [
         id,
         request.patientName,
         request.phone,
         request.email,
+        request.contactMethods.join(","),
         request.consultationMode,
         request.preferredDate,
         `${request.preferredTime}:00`,
@@ -230,7 +238,7 @@ export async function listAppointments(filters: AppointmentFilters) {
   }
   const offset = (filters.page - 1) * filters.pageSize;
   const [rows] = await pool.execute<AppointmentRow[]>(
-    `SELECT id, patient_name, phone, email, consultation_mode,
+    `SELECT id, patient_name, phone, email, contact_methods, consultation_mode,
       DATE_FORMAT(requested_date, '%Y-%m-%d') AS requested_date,
       TIME_FORMAT(requested_time, '%H:%i') AS requested_time,
       DATE_FORMAT(scheduled_date, '%Y-%m-%d') AS scheduled_date,

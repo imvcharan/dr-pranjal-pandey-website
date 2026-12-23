@@ -1,4 +1,6 @@
 const consultationModes = new Set(["IN_PERSON", "ONLINE"]);
+export const contactMethodOptions = ["EMAIL", "CALL", "SMS", "WHATSAPP"];
+const contactMethods = new Set(contactMethodOptions);
 const appointmentStatuses = new Set([
   "PENDING",
   "CONTACTED",
@@ -81,6 +83,10 @@ export function normalizeAppointmentRequest(input, now = new Date()) {
   const consultationMode = stringValue(input.consultationMode);
   const preferredDate = stringValue(input.preferredDate);
   const preferredTime = stringValue(input.preferredTime);
+  const submittedContactMethods = Array.isArray(input.contactMethods)
+    ? input.contactMethods.map(stringValue)
+    : [stringValue(input.contactMethods)].filter(Boolean);
+  const selectedContactMethods = [...new Set(submittedContactMethods)];
 
   if (patientName.length < 2 || patientName.length > 120) {
     throw new AppointmentInputError("Enter your name (2 to 120 characters).");
@@ -90,6 +96,12 @@ export function normalizeAppointmentRequest(input, now = new Date()) {
   }
   if (!consultationModes.has(consultationMode)) {
     throw new AppointmentInputError("Choose in-person or online consultation.");
+  }
+  if (
+    selectedContactMethods.length === 0 ||
+    selectedContactMethods.some((method) => !contactMethods.has(method))
+  ) {
+    throw new AppointmentInputError("Select at least one valid contact method.");
   }
   if (!isValidDate(preferredDate) || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(preferredTime)) {
     throw new AppointmentInputError("Choose a valid preferred date and time.");
@@ -104,10 +116,18 @@ export function normalizeAppointmentRequest(input, now = new Date()) {
     throw new AppointmentInputError("Please agree to be contacted about this appointment request.");
   }
 
+  const normalizedEmail = validEmail(email);
+  if (selectedContactMethods.includes("EMAIL") && !normalizedEmail) {
+    throw new AppointmentInputError("Enter an email address to select email contact.");
+  }
+
   return {
     patientName,
     phone: validPhone(stringValue(input.phone)),
-    email: validEmail(email),
+    email: normalizedEmail,
+    contactMethods: contactMethodOptions.filter((method) =>
+      selectedContactMethods.includes(method),
+    ),
     consultationMode,
     preferredDate,
     preferredTime,

@@ -1,4 +1,6 @@
 export type ConsultationMode = "IN_PERSON" | "ONLINE";
+export type ContactMethod = "EMAIL" | "CALL" | "SMS" | "WHATSAPP";
+export const contactMethodOptions: readonly ContactMethod[];
 export type AppointmentStatus =
   | "PENDING"
   | "CONTACTED"
@@ -10,6 +12,7 @@ export type AppointmentRequestInput = {
   patientName: unknown;
   phone: unknown;
   email: unknown;
+  contactMethods: unknown;
   consultationMode: unknown;
   preferredDate: unknown;
   preferredTime: unknown;
@@ -20,6 +23,7 @@ export type NormalizedAppointmentRequest = {
   patientName: string;
   phone: string;
   email: string | null;
+  contactMethods: ContactMethod[];
   consultationMode: ConsultationMode;
   preferredDate: string;
   preferredTime: string;

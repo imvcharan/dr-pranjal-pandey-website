@@ -38,6 +38,7 @@ export async function submitAppointmentRequestAction(
       patientName: formData.get("patientName"),
       phone: formData.get("phone"),
       email: formData.get("email"),
+      contactMethods: formData.getAll("contactMethods"),
       consultationMode: formData.get("consultationMode"),
       preferredDate: formData.get("preferredDate"),
       preferredTime: formData.get("preferredTime"),
@@ -53,14 +54,14 @@ export async function submitAppointmentRequestAction(
   if (!hasDatabaseConfiguration()) {
     console.error("Appointment request could not be saved: database configuration is missing.");
     return {
-      error: "Online requests are temporarily unavailable. Please call the clinic to arrange a visit.",
+      error: "Online requests are temporarily unavailable. Please contact the clinic directly to arrange a visit.",
     };
   }
   const secret = process.env.ADMIN_SESSION_SECRET;
   if (!secret || secret.length < 32) {
     console.error("Appointment request could not be saved: ADMIN_SESSION_SECRET is missing or too short.");
     return {
-      error: "Online requests are temporarily unavailable. Please call the clinic to arrange a visit.",
+      error: "Online requests are temporarily unavailable. Please contact the clinic directly to arrange a visit.",
     };
   }
 
@@ -80,14 +81,14 @@ export async function submitAppointmentRequestAction(
         databaseMessage,
       );
       return {
-        error: "Online requests are temporarily unavailable. Please call the clinic to arrange a visit.",
+        error: "Online requests are temporarily unavailable. Please contact the clinic directly to arrange a visit.",
       };
     }
     throw error;
   }
   if (!saved) {
     return {
-      error: "Too many requests were submitted from this network. Please call the clinic for assistance.",
+      error: "Too many requests were submitted from this network. Please contact the clinic for assistance.",
     };
   }
 

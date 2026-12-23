@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { contactDetails } from "@/lib/site-content";
 import { getSitePageBySlug } from "@/lib/editorial-content";
 import { getEditorialMetadata } from "@/lib/editorial-seo";
 import { AppointmentForm } from "./appointment-form";
@@ -23,31 +24,59 @@ export default function AppointmentsPage() {
           <p className={styles.eyebrow}>Clinic appointment request</p>
           <h1>Plan a conversation with the clinic</h1>
           <p>
-            Share a preferred time and how you would like to consult. The clinic
-            will call to confirm availability before your appointment is booked.
+            Share a preferred time and choose how the clinic can reach you. The
+            team will follow up to discuss availability before your visit is booked.
           </p>
         </header>
         <div className={styles.columns}>
+          <aside className={styles.contactPanel} aria-labelledby="contact-details-title">
+            <p className={styles.eyebrow}>Contact details</p>
+            <h2 id="contact-details-title">Visit or contact the clinic</h2>
+            <p>For appointment questions, reach the team or visit the Saket clinic.</p>
+            <div className={styles.contactList}>
+              <div className={styles.contactItem}>
+                <span className={styles.contactIcon} aria-hidden="true">⌖</span>
+                <div>
+                  <h3>Address</h3>
+                  <address>{contactDetails.address}</address>
+                </div>
+              </div>
+              <div className={styles.contactItem}>
+                <span className={styles.contactIcon} aria-hidden="true">☎</span>
+                <div>
+                  <h3>Phone</h3>
+                  <a href={`tel:${contactDetails.phoneTel}`}>{contactDetails.phoneDisplay}</a>
+                </div>
+              </div>
+              <div className={styles.contactItem}>
+                <span className={styles.contactIcon} aria-hidden="true">✉</span>
+                <div>
+                  <h3>Email</h3>
+                  <a href={`mailto:${contactDetails.email}`}>{contactDetails.email}</a>
+                </div>
+              </div>
+              <div className={styles.contactItem}>
+                <span className={styles.contactIcon} aria-hidden="true">◷</span>
+                <div>
+                  <h3>Working days / hours</h3>
+                  <p>{contactDetails.workingHours}</p>
+                </div>
+              </div>
+            </div>
+          </aside>
           <section className={styles.formPanel} aria-labelledby="request-form-title">
             <div className={styles.panelHeading}>
               <span className={styles.panelIcon} aria-hidden="true">▦</span>
               <div>
                 <h2 id="request-form-title">Request an appointment</h2>
-                <p>Fields marked required help the clinic get back to you.</p>
+                <p>
+                  Fields marked * are required. Select all the ways you are
+                  comfortable being contacted.
+                </p>
               </div>
             </div>
             <AppointmentForm />
           </section>
-          <aside className={styles.contactPanel}>
-            <p className={styles.eyebrow}>Prefer to speak directly?</p>
-            <h2>Call the clinic</h2>
-            <p>
-              The team can discuss current availability and help you choose the
-              right consultation option.
-            </p>
-            <a href="tel:+918800924351">+91 88009 24351</a>
-            <span>NeuroMind TMS Center · Saket, New Delhi</span>
-          </aside>
         </div>
       </div>
     </main>

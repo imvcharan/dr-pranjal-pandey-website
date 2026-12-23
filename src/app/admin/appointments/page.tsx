@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { AppointmentStatus } from "@/lib/appointment-workflows.mjs";
+import type { AppointmentStatus, ContactMethod } from "@/lib/appointment-workflows.mjs";
 import {
   countExpiredClosedAppointments,
   listAppointments,
@@ -29,6 +29,13 @@ const statusClasses: Record<AppointmentStatus, string> = {
   CONFIRMED: styles.statusCONFIRMED,
   COMPLETED: styles.statusCOMPLETED,
   CANCELLED: styles.statusCANCELLED,
+};
+
+const contactMethodLabels: Record<ContactMethod, string> = {
+  EMAIL: "Email",
+  CALL: "Call",
+  SMS: "SMS",
+  WHATSAPP: "WhatsApp",
 };
 
 function singleParam(value: string | string[] | undefined) {
@@ -220,6 +227,14 @@ export default async function AdminAppointmentsPage({
                   <div>
                     <dt>Requested consultation</dt>
                     <dd>{appointment.consultationMode === "ONLINE" ? "Online" : "In person · Saket"}</dd>
+                  </div>
+                  <div>
+                    <dt>Preferred contact methods</dt>
+                    <dd>
+                      {appointment.contactMethods.length
+                        ? appointment.contactMethods.map((method) => contactMethodLabels[method]).join(" · ")
+                        : "Not captured · legacy request"}
+                    </dd>
                   </div>
                   <div>
                     <dt>Contact consent</dt>
