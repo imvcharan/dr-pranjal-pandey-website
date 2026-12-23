@@ -411,15 +411,25 @@ async function HomeContent() {
       </section>
 
       <section className="certificates-section" id="achievements" aria-labelledby="achievements-title">
-        <div className="container">
-          <div className="media-section-heading certificates-heading">
-            <div>
-              <p className="section-eyebrow"><span /> Achievements &amp; certificates <span /></p>
-              <h2 id="achievements-title">Achievements - Certificate of Recognition</h2>
-              <p>A selection of certificates and recognition featured on Dr. Pandey&apos;s current website.</p>
+        <div className="container certificates-layout">
+          <div className="certificates-intro">
+            <p className="section-eyebrow"><span /> Achievements &amp; certificates <span /></p>
+            <h2 id="achievements-title">A record of learning and recognition</h2>
+            <p>
+              Explore a selection of professional certificates and recognition
+              featured on Dr. Pandey&apos;s website.
+            </p>
+            <div className="certificates-intro-note">
+              <strong>{String(achievementCertificates.length).padStart(2, "0")}</strong>
+              <span>
+                <b>Featured certificates</b>
+                <small>Professional development &amp; recognition</small>
+              </span>
             </div>
           </div>
-          <CertificateCarousel certificates={achievementCertificates} />
+          <div className="certificates-carousel">
+            <CertificateCarousel certificates={achievementCertificates} />
+          </div>
         </div>
       </section>
 

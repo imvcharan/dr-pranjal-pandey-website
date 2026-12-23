@@ -71,7 +71,7 @@ export function DoctorProfileSection({ id }: { id?: string }) {
           <header className="treatment-doctor-overview-heading">
             <div>
               <p className="treatment-doctor-eyebrow">Professional profile</p>
-              <h3>Training and clinical focus</h3>
+              <h3>Setting the Standard in NeuroHealth</h3>
             </div>
             <span>Brain · Spine · Neurosurgery</span>
           </header>
