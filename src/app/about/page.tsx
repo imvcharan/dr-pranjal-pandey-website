@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { BreadcrumbJsonLd } from "@/components/breadcrumb-json-ld";
-import { LegacySourceContent } from "@/components/legacy-source-content";
 import { getSitePageBySlug } from "@/lib/editorial-content";
 import { getEditorialMetadata } from "@/lib/editorial-seo";
 import { stripFullStopsFromHeading } from "@/lib/heading-text";
@@ -124,7 +123,8 @@ export default function AboutPage() {
             <p className={styles.sectionIntro}>
               Dr. Pandey completed his MBBS at SNMC, Agra, followed by an MS in
               General Surgery at IPGMER, Kolkata, and an MCh in Neurosurgery at
-              IPGMER/BIN, Kolkata. His training informs his work across brain,
+              IPGMER/BIN, Kolkata. That training, combined with over 15 years
+              of neurosurgical experience, informs his work across brain,
               spine and neurological conditions.
             </p>
           </div>
@@ -248,14 +248,8 @@ export default function AboutPage() {
               <a href={`mailto:${contactDetails.email}`}>{contactDetails.email}</a>
             </div>
           </div>
-          <nav className={styles.relatedLinks} aria-label="More from Dr. Pranjal Pandey">
-            <Link href="/">Home</Link>
-            <Link href="/blog">Read the blog</Link>
-            <Link href="/gallery">View the clinic gallery</Link>
-          </nav>
         </div>
       </section>
-      <LegacySourceContent slug="about-us" omitImages />
     </main>
   );
 }

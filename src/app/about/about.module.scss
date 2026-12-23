@@ -452,24 +452,6 @@
   font-size: 13px;
 }
 
-.relatedLinks {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 24px;
-  padding-top: 26px;
-}
-
-.relatedLinks a {
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.relatedLinks a:hover {
-  color: #a52b42;
-}
-
 @media (max-width: 960px) {
   .credentialGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -536,9 +518,5 @@
   .contactActions .button {
     justify-content: center;
     width: 100%;
-  }
-
-  .relatedLinks {
-    gap: 14px 20px;
   }
 }
