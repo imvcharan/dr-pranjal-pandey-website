@@ -296,6 +296,10 @@
   color-scheme: light;
 }
 
+.field input[type="date"] {
+  font-size: calc(var(--type-small) - 1px);
+}
+
 .field input[type="date"]::-webkit-calendar-picker-indicator,
 .field input[type="time"]::-webkit-calendar-picker-indicator {
   width: 15px;
