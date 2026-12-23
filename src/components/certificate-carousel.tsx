@@ -157,7 +157,6 @@ export function CertificateCarousel({
               src={activeCertificate.image}
               alt={activeCertificate.alt}
               fill
-              priority={currentIndex === 0}
               sizes="(max-width: 760px) calc(100vw - 64px), (max-width: 1100px) 58vw, 680px"
             />
             <span className="certificate-showcase-open" aria-hidden="true">

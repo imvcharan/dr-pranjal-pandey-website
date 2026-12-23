@@ -6,6 +6,31 @@ export const contactDetails = {
   workingHours: "Mon-Sun: 9:00 AM - 8:00 PM",
 };
 
+export const whatsappUrl = `https://wa.me/${contactDetails.phoneTel.replace(/\D/g, "")}`;
+
+export const socialProfiles = [
+  {
+    platform: "facebook",
+    label: "Facebook",
+    href: "https://www.facebook.com/DrPranjalPandeyNeuroSurgeon/",
+  },
+  {
+    platform: "twitter",
+    label: "Twitter",
+    href: "https://twitter.com/DrPranjalPandey",
+  },
+  {
+    platform: "instagram",
+    label: "Instagram",
+    href: "https://www.instagram.com/dr.pranjalpandey/",
+  },
+  {
+    platform: "youtube",
+    label: "YouTube",
+    href: "https://www.youtube.com/channel/UCYAuhZfBTLq2btZfBpdZrTQ",
+  },
+] as const;
+
 export const googleBusinessProfile = {
   rating: 4.9,
   reviewCount: 53,

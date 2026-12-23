@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { CertificateCarousel } from "@/components/certificate-carousel";
 import { DoctorProfileSection } from "@/components/doctor-profile-section";
 import { EditorialCard } from "@/components/editorial-card";
-import { SiteLoading } from "@/components/site-loading";
+import { blogPosts as importedBlogPosts, type BlogPost } from "@/lib/editorial-content";
 import { listPublicEditorialEntries } from "@/lib/editorial-data";
 import { stripFullStopsFromHeading } from "@/lib/heading-text";
 import {
@@ -139,23 +139,15 @@ function CareIcon({ kind }: { kind: CareIconKind }) {
 }
 
 export default function Home() {
-  return (
-    <Suspense
-      fallback={
-        <SiteLoading
-          title="Preparing your clinic visit"
-          message="Fetching the latest clinic information."
-        />
-      }
-    >
-      <HomeContent />
-    </Suspense>
-  );
+  return <HomeContent />;
 }
 
-async function HomeContent() {
-  const entries = await listPublicEditorialEntries();
-  const blogPosts = entries.filter((entry) => entry.type === "post");
+type HomeBlogPost = Pick<
+  BlogPost,
+  "slug" | "title" | "excerpt" | "featuredImage" | "category" | "date"
+>;
+
+function HomeContent() {
   const professionalDevelopmentCount = achievementCertificates.filter(
     (certificate) => certificate.category === "Professional development",
   ).length;
@@ -181,18 +173,6 @@ async function HomeContent() {
   return (
     <main>
       <section className="hero" aria-labelledby="hero-title">
-        <video
-          className="hero-background-video"
-          aria-hidden="true"
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="metadata"
-          poster="/images/hero-surgical-care-poster.jpg"
-        >
-          <source src="/videos/hero-surgical-care.mp4" type="video/mp4" />
-        </video>
         <div className="hero-background-glow" aria-hidden="true" />
         <div className="container hero-grid">
           <div className="hero-copy">
@@ -228,21 +208,6 @@ async function HomeContent() {
           <div className="hero-visual">
             <div className="neural-art" aria-hidden="true" />
             <div className="hero-portrait">
-              <video
-                className="hero-doctor-video"
-                aria-hidden="true"
-                autoPlay
-                muted
-                loop
-                playsInline
-                preload="metadata"
-                poster="/images/hero-surgical-care-poster.jpg"
-              >
-                <source
-                  src="/videos/home-hero-surgical-care.mp4"
-                  type="video/mp4"
-                />
-              </video>
               <span className="portrait-label">Neurosurgical Care · Brain &amp; Spine</span>
             </div>
             <span className="hero-art-label" aria-hidden="true">BRAIN · SPINE · NERVES</span>
@@ -302,7 +267,6 @@ async function HomeContent() {
                 className="care-card"
                 href={`/${area.slug}`}
                 key={area.title}
-                aria-label={`Read about ${area.title}`}
               >
                 <span className="care-icon">
                   <CareIcon kind={area.icon} />
@@ -348,7 +312,6 @@ async function HomeContent() {
                 key={video.id}
                 target="_blank"
                 rel="noreferrer"
-                aria-label={`Watch video: ${video.title}`}
               >
                 <span className="video-card-image">
                   <Image
@@ -403,32 +366,9 @@ async function HomeContent() {
         </div>
       </section>
 
-      <section className="home-blog-section" aria-labelledby="home-blog-title">
-        <div className="container">
-          <div className="editorial-section-heading">
-            <div>
-              <p className="section-eyebrow"><span /> Brain &amp; spine insights <span /></p>
-              <h2 id="home-blog-title">Latest articles from the clinic</h2>
-            </div>
-            <Link className="editorial-card-link" href="/blog">
-              Browse all articles <span aria-hidden="true">↗</span>
-            </Link>
-          </div>
-          <div className="editorial-card-grid home-blog-grid">
-            {blogPosts.slice(0, 3).map((post) => (
-              <EditorialCard
-                key={post.slug}
-                href={`/${post.slug}`}
-                title={post.title}
-                excerpt={post.excerpt}
-                image={post.featuredImage}
-                label={post.category}
-                date={post.date}
-              />
-            ))}
-          </div>
-        </div>
-      </section>
+      <Suspense fallback={<HomeBlogContent posts={importedBlogPosts} />}>
+        <HomeBlogSection />
+      </Suspense>
 
       <section className="certificates-section" id="achievements" aria-labelledby="achievements-title">
         <div className="container certificates-layout">
@@ -559,5 +499,51 @@ async function HomeContent() {
         </div>
       </section>
     </main>
+  );
+}
+
+async function HomeBlogSection() {
+  const posts = (await listPublicEditorialEntries())
+    .filter((entry) => entry.type === "post")
+    .map((post) => ({
+      slug: post.slug,
+      title: post.title,
+      excerpt: post.excerpt,
+      featuredImage: post.featuredImage,
+      category: post.category,
+      date: post.date,
+    }));
+
+  return <HomeBlogContent posts={posts} />;
+}
+
+function HomeBlogContent({ posts }: { posts: HomeBlogPost[] }) {
+  return (
+    <section className="home-blog-section" aria-labelledby="home-blog-title">
+      <div className="container">
+        <div className="editorial-section-heading">
+          <div>
+            <p className="section-eyebrow"><span /> Brain &amp; spine insights <span /></p>
+            <h2 id="home-blog-title">Latest articles from the clinic</h2>
+          </div>
+          <Link className="editorial-card-link" href="/blog">
+            Browse all articles <span aria-hidden="true">↗</span>
+          </Link>
+        </div>
+        <div className="editorial-card-grid home-blog-grid">
+          {posts.slice(0, 3).map((post) => (
+            <EditorialCard
+              key={post.slug}
+              href={`/${post.slug}`}
+              title={post.title}
+              excerpt={post.excerpt}
+              image={post.featuredImage}
+              label={post.category}
+              date={post.date}
+            />
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }

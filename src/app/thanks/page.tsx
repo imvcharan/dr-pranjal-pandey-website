@@ -6,13 +6,18 @@ import { stripFullStopsFromHeading } from "@/lib/heading-text";
 
 const sourcePage = getSitePageBySlug("thanks");
 
-export const metadata: Metadata = sourcePage
-  ? getEditorialMetadata(sourcePage)
-  : {
-      title: "Thanks",
-      description: "Thanks for your inquiry. We will connect with you soon.",
-      alternates: { canonical: "/thanks/" },
-    };
+export const metadata: Metadata = {
+  ...(sourcePage
+    ? getEditorialMetadata(sourcePage)
+    : {
+        title: "Thanks",
+        description: "Thanks for your inquiry. We will connect with you soon.",
+        alternates: { canonical: "/thanks/" },
+      }),
+  title: { absolute: "Thanks for contacting Dr. Pranjal Pandey" },
+  description: "Your message has been received. The clinic will contact you soon.",
+  robots: { index: false, follow: true },
+};
 
 export default function ThanksPage() {
   if (!sourcePage) {

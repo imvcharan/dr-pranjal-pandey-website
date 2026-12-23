@@ -25,11 +25,15 @@ function toIsoDateTime(value?: string) {
   return Number.isNaN(parsed.valueOf()) ? undefined : parsed.toISOString();
 }
 
+function cleanTitle(value?: string) {
+  return value?.trim().replace(/\s*\|+\s*$/, "").trim() ?? "";
+}
+
 export function getEditorialMetadata(entry: EditorialMetadataSource): Metadata {
   const canonical = entry.canonicalPath || `/${entry.slug}/`;
-  const title = entry.seoTitle?.trim() || entry.title;
-  const description = entry.metaDescription?.trim() || undefined;
-  const ogTitle = entry.ogTitle?.trim() || title;
+  const title = cleanTitle(entry.seoTitle) || cleanTitle(entry.title);
+  const description = entry.metaDescription?.trim() || entry.excerpt?.trim() || undefined;
+  const ogTitle = cleanTitle(entry.ogTitle) || title;
   const ogDescription = entry.ogDescription?.trim() || description || entry.excerpt;
   const image = entry.ogImage ?? entry.featuredImage;
   const imageUrl = image ? `${siteUrl}${image.src}` : undefined;

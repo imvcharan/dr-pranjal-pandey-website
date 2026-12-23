@@ -1,9 +1,7 @@
 import styles from "./floating-contact.module.scss";
-import { contactDetails } from "@/lib/site-content";
+import { contactDetails, whatsappUrl } from "@/lib/site-content";
 
 export function FloatingContact() {
-  const whatsappNumber = contactDetails.phoneTel.replace(/\D/g, "");
-
   return (
     <aside className={styles.rail} data-floating-contact aria-label="Quick contact">
       <a
@@ -19,7 +17,7 @@ export function FloatingContact() {
       </a>
       <a
         className={`${styles.action} ${styles.whatsapp}`}
-        href={`https://wa.me/${whatsappNumber}`}
+        href={whatsappUrl}
         target="_blank"
         rel="noopener noreferrer"
         aria-label={`Message ${contactDetails.phoneDisplay} on WhatsApp`}

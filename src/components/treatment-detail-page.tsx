@@ -176,7 +176,7 @@ export function TreatmentDetailPage({
             src={heroImage.src}
             alt=""
             fill
-            priority
+            preload
             sizes="100vw"
           />
         ) : null}

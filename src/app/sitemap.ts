@@ -8,7 +8,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const editorialEntries = await listPublicEditorialEntries();
   const sourcePage = (slug: string) => sitePages.find((page) => page.slug === slug);
   const legacyPages = sitePages.filter((page) =>
-    ["about-us", "contact-us", "thanks"].includes(page.slug),
+    ["about-us", "contact-us"].includes(page.slug),
   );
 
   return [
@@ -40,7 +40,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         changeFrequency: "yearly" as const,
         priority: page.slug === "thanks" ? 0.2 : 0.7,
       })),
-    ...editorialEntries.map((entry) => {
+    ...editorialEntries.filter((entry) => entry.robotsIndex !== false).map((entry) => {
       const isPost = entry.type === "post";
       return {
         url: `${siteUrl}/${entry.slug}/`,

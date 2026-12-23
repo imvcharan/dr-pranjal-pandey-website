@@ -1,10 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
+import { SocialLinks } from "@/components/social-links";
 import { contactDetails } from "@/lib/site-content";
 
 const footerLinks = [
   { label: "Home", href: "/" },
-  { label: "About", href: "/about-us" },
+  { label: "About", href: "/about-us/" },
   { label: "Treatments", href: "/treatments/" },
   { label: "FAQs", href: "/faqs" },
   { label: "Patient Stories", href: "/patient-stories" },
@@ -47,12 +48,13 @@ export function SiteFooter() {
     <footer className="site-footer">
       <div className="container footer-main">
         <div className="footer-brand-column">
-          <Link className="footer-brand" href="/" aria-label="Dr. Pranjal Pandey — home">
+          <Link className="footer-brand" href="/">
             <Image
               src="/images/dr-pranjal-pandey-logo.png"
               alt=""
               width={495}
               height={631}
+              sizes="42px"
               className="footer-brand-mark"
             />
             <span>
@@ -61,6 +63,7 @@ export function SiteFooter() {
             </span>
           </Link>
           <p>Neurosurgical care guided by expertise, clarity and compassion.</p>
+          <SocialLinks placement="footer" />
         </div>
         <div className="footer-column">
           <h2>Quick links</h2>

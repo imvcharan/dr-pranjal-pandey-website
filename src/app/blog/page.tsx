@@ -121,7 +121,7 @@ async function BlogIndexContent() {
                   alt={featuredPost.featuredImage.alt}
                   fill
                   sizes="(max-width: 760px) 100vw, 58vw"
-                  priority
+                  preload
                 />
               ) : (
                 <span className="editorial-card-placeholder" aria-hidden="true">

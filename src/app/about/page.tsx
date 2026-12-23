@@ -99,7 +99,7 @@ export default function AboutPage() {
                   src="/images/dr-pranjal-pandey.png"
                   alt="Dr. Pranjal Pandey"
                   fill
-                  priority
+                  preload
                   sizes="(max-width: 760px) 85vw, 430px"
                   className={styles.portrait}
                 />

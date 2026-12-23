@@ -299,7 +299,7 @@ async function EditorialDetailContent({ params }: EditorialPageProps) {
               src="/images/hero-surgical-care-poster.jpg"
               alt=""
               fill
-              priority
+              preload
               sizes="100vw"
             />
             <div className="editorial-detail-header-shade" aria-hidden="true" />
@@ -354,7 +354,6 @@ async function EditorialDetailContent({ params }: EditorialPageProps) {
                   src={entry.featuredImage.src}
                   alt={entry.featuredImage.alt}
                   fill
-                  priority
                   sizes="(max-width: 760px) 100vw, (max-width: 1100px) 70vw, 48vw"
                 />
               </div>
