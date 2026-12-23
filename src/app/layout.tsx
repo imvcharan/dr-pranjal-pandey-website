@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Roboto_Condensed } from "next/font/google";
 import { FloatingContact } from "@/components/floating-contact";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -7,6 +8,11 @@ import { getEditorialMetadata } from "@/lib/editorial-seo";
 import "./globals.css";
 
 const siteUrl = "https://www.drpranjal.com";
+const robotoCondensed = Roboto_Condensed({
+  subsets: ["latin"],
+  variable: "--font-roboto-condensed",
+  display: "swap",
+});
 const homePage = getSitePageBySlug("home");
 const homeMetadata = homePage ? getEditorialMetadata(homePage) : {};
 const homeTitle =
@@ -80,7 +86,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang={homePage?.ogLocale?.replace("_", "-") ?? "en-IN"}>
+    <html
+      className={robotoCondensed.variable}
+      lang={homePage?.ogLocale?.replace("_", "-") ?? "en-IN"}
+    >
       <body>
         <script
           type="application/ld+json"

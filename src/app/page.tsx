@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { CertificateCarousel } from "@/components/certificate-carousel";
 import { DoctorProfileSection } from "@/components/doctor-profile-section";
 import { EditorialCard } from "@/components/editorial-card";
-import { LegacySourceContent } from "@/components/legacy-source-content";
 import { SiteLoading } from "@/components/site-loading";
 import { listPublicEditorialEntries } from "@/lib/editorial-data";
 import { stripFullStopsFromHeading } from "@/lib/heading-text";
@@ -157,6 +156,27 @@ export default function Home() {
 async function HomeContent() {
   const entries = await listPublicEditorialEntries();
   const blogPosts = entries.filter((entry) => entry.type === "post");
+  const professionalDevelopmentCount = achievementCertificates.filter(
+    (certificate) => certificate.category === "Professional development",
+  ).length;
+  const recognitionCount = achievementCertificates.filter(
+    (certificate) => certificate.category === "Recognition",
+  ).length;
+  const qualificationLabels = credentials
+    .filter((credential) => ["MBBS", "MS", "MCh"].includes(credential.label))
+    .map((credential) => credential.label)
+    .join(" · ");
+  const certificateHighlights = [
+    { title: "Medical qualifications", detail: qualificationLabels },
+    {
+      title: "Professional development",
+      detail: `${professionalDevelopmentCount} certificates`,
+    },
+    {
+      title: "Recognition",
+      detail: `${recognitionCount} featured ${recognitionCount === 1 ? "award" : "awards"}`,
+    },
+  ];
 
   return (
     <main>
@@ -426,6 +446,22 @@ async function HomeContent() {
                 <small>Professional development &amp; recognition</small>
               </span>
             </div>
+            <div className="certificates-highlight-list" aria-label="Credentials overview">
+              <p className="certificates-highlight-heading">Beyond the certificates</p>
+              <div className="certificates-highlight-items">
+                {certificateHighlights.map((highlight, index) => (
+                  <div className="certificates-highlight-item" key={highlight.title}>
+                    <span className="certificates-highlight-index">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <span className="certificates-highlight-copy">
+                      <strong>{highlight.title}</strong>
+                      <small>{highlight.detail}</small>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
           <div className="certificates-carousel">
             <CertificateCarousel certificates={achievementCertificates} />
@@ -522,7 +558,6 @@ async function HomeContent() {
           </Link>
         </div>
       </section>
-      <LegacySourceContent slug="home" omitImages collapsible />
     </main>
   );
 }
